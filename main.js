@@ -1190,6 +1190,9 @@ class Rail {
   onLeave(fromRail) {
     this.cancelDwell();
     if (fromRail) this.resetWave();
+    // #5：常驻、命令打开的面板不会收起，鼠标停过的那行底色会一直留着。
+    // 鼠标离开面板就清掉；键盘还在面板里（搜索框、方向键选行）时留着，那是键盘的光标
+    if (!fromRail && !this.panelEl.contains(document.activeElement)) this.clearFocusRow();
     if (!this.expanded || this.pinned) return;
     this.cancelClose();
     this.closeTimer = window.setTimeout(() => this.collapse(), CLOSE_GRACE);
@@ -1204,6 +1207,12 @@ class Rail {
     // Folded away: the nearest ancestor that is showing stands in for it
     while (i >= 0 && this.rows.get(i).hasClass('is-folded-away')) i = this.parentOf.get(i);
     return i;
+  }
+
+  clearFocusRow() {
+    const row = this.rows.get(this.focusIndex);
+    if (row) row.removeClass('is-focus');
+    this.focusIndex = -1;
   }
 
   setFocusRow(index, scrollIntoView, center) {

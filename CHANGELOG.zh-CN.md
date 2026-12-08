@@ -4,6 +4,11 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-08
+
+### 修复
+- 「完整大纲常驻展开」时，鼠标在某个标题上停过，移开后那一行的底色还一直留着（#5）。现在鼠标离开面板底色就消失；用键盘在大纲里选行时，选中的那行照常保留。
+
 ## [0.11.0] - 2026-12-08
 
 ### 新增
@@ -133,7 +138,8 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 - 鼠标在导轨上停一下就展开全局大纲；命令可以固定打开大纲，并用键盘上下选择。
 - 阅读模式和编辑模式都能准确跳转，分屏时每个窗格各有一条导轨。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.1...HEAD
+[0.11.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.0...0.11.1
 [0.11.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.10.0...0.11.0
 [0.10.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.9.0...0.10.0
 [0.9.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.8.2...0.9.0

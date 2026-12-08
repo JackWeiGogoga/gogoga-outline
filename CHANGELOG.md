@@ -4,6 +4,11 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-08
+
+### Fixed
+- With "Keep the full outline open" on, the background left on a heading by hovering it stayed there after the pointer moved away (#5). It now clears when the pointer leaves the panel; while you are moving through the outline with the keyboard, the selected row keeps it.
+
 ## [0.11.0] - 2026-12-08
 
 ### Added
@@ -133,7 +138,8 @@ First public release.
 - Rest the pointer on the rail to unfold the whole outline; a command opens it pinned with keyboard navigation.
 - Accurate jumps in both reading and editing mode, with one rail per pane.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.1...HEAD
+[0.11.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.0...0.11.1
 [0.11.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.10.0...0.11.0
 [0.10.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.9.0...0.10.0
 [0.9.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.8.2...0.9.0
