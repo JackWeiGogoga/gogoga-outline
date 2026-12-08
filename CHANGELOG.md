@@ -4,6 +4,10 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+- Support for H7–H12 headings from the Extended Headings plugin (user feedback): the rail and the full outline list them down to H12, indented level by level; "Panel depth" goes up to 12; with "Show headings in their heading style" H7–H12 use the color, weight and size set in that plugin; level tags go up to H12. If "Panel depth" or "Levels shown for other headings" was at its old maximum (6, meaning all), it becomes the new maximum, 12.
+
+
 ## [0.11.1] - 2026-12-08
 
 ### Fixed

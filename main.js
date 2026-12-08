@@ -204,7 +204,7 @@ const DEFAULTS = {
   paneWidths: {}, // #3：拖过边的窗格各自的宽度（按 leaf id，重启后还在）
   panelFontSize: 12.5, // #4
   panelGuides: false, // #4：缩进竖线
-  panelMaxLevel: 6,
+  panelMaxLevel: 12, // 12 = 全部（Extended Headings 的 H7～H12 也算）
   panelStayOpen: false,
   panelDocked: false,
   panelFocusBranch: false,
@@ -729,7 +729,7 @@ class Rail {
     const avail = Math.max(40, this.view.contentEl.clientHeight * 0.76 - 16);
     const fit = Math.max(1, Math.floor((avail + RAIL_GAP) / RAIL_PITCH));
     const n = this.headings.length;
-    if (n <= fit) return { cap: 6, pitch: 0 };
+    if (n <= fit) return { cap: 12, pitch: 0 };
     const levels = [...new Set(this.headings.map((h) => h.level))].sort((a, b) => a - b);
     let cap = levels[0];
     for (const l of levels) {
@@ -849,7 +849,7 @@ class Rail {
       H2 is not indented for nothing. Headings deeper than the level cap
       are left out of the panel — their dash still marks the spot. */
   buildPanel() {
-    const base = this.headings.reduce((m, h) => Math.min(m, h.level), 6);
+    const base = this.headings.reduce((m, h) => Math.min(m, h.level), 12);
     const cap = base + this.plugin.settings.panelMaxLevel - 1;
     let shown = 0;
     let math = false;
@@ -1409,7 +1409,7 @@ class Rail {
     if (this.resultCache) return this.resultCache;
     this.resultsEl.empty();
     this.noneEl = null;
-    const base = this.headings.reduce((m, h) => Math.min(m, h.level), 6);
+    const base = this.headings.reduce((m, h) => Math.min(m, h.level), 12);
     const parent = [];
     const stack = [];
     const rows = [];
@@ -1946,6 +1946,10 @@ module.exports = class GogogaOutline extends Plugin {
     this.settings = Object.assign({}, DEFAULTS, await this.loadData());
     // 别和 DEFAULTS 共用一个对象
     this.settings.paneWidths = Object.assign({}, this.settings.paneWidths);
+    // 以前「面板展开层级」「其他标题显示几层」最多 6 = 全部；现在标题能到 H12（Extended Headings），老的 6 换成 12，
+    // 不然装了它以后 H7 以下默认就被挡在面板外
+    if (this.settings.panelMaxLevel === 6) this.settings.panelMaxLevel = 12;
+    if (this.settings.panelOtherDepth === 6) this.settings.panelOtherDepth = 12;
     this.rails = new Map();
     // Headings with $formulas$ render them; MathJax loads once for the app
     if (typeof loadMathJax === 'function') {
@@ -2248,7 +2252,7 @@ class GogogaOutlineSettings extends PluginSettingTab {
       .setDesc(t('panelMaxLevelDesc'))
       .addSlider((s) =>
         s
-          .setLimits(1, 6, 1)
+          .setLimits(1, 12, 1)
           .setDynamicTooltip()
           .setValue(this.plugin.settings.panelMaxLevel)
           .onChange(async (v) => {
@@ -2297,8 +2301,8 @@ class GogogaOutlineSettings extends PluginSettingTab {
             .addOption('1', '1')
             .addOption('2', '2')
             .addOption('3', '3')
-            // 「全部」= 6 级：其余标题不再自动折叠，只有手动点的箭头收起
-            .addOption('6', t('otherDepthAll'))
+            // 「全部」= 12 级（Extended Headings 的 H12 也算）：其余标题不再自动折叠，只有手动点的箭头收起
+            .addOption('12', t('otherDepthAll'))
             .setValue(String(this.plugin.settings.panelOtherDepth))
             .onChange(async (v) => {
               this.plugin.settings.panelOtherDepth = Number(v);
