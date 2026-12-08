@@ -231,7 +231,7 @@
   padding: 4px 8px;
   border-radius: var(--radius-s, 4px);
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: var(--gg-outline-font-size, 12.5px);
   line-height: 1.45;
   text-align: start;
   white-space: nowrap;
@@ -265,9 +265,11 @@
   color: var(--text-normal);
 }
 
+/* 正在看的那节：强调色字 + 一层底色（#4：和原生大纲一样，按标题样式显示时颜色多了也找得到） */
 .gg-outline .gg-outline-panel .gg-outline-row.is-active {
   color: var(--text-accent);
   font-weight: 500;
+  background-color: var(--nav-item-background-active, var(--background-modifier-hover));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -527,7 +529,7 @@
   min-width: 20px;
   margin-inline-end: 6px;
   color: var(--text-faint);
-  font-size: 10.5px;
+  font-size: 0.84em;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -591,3 +593,14 @@
   font-size: 15px;
 }
 .gg-outline-scrubbing .gg-outline-search-btn { display: none; }
+
+/* 缩进竖线（#4，设置里打开）：每行在它每一级上级标题的箭头位置画一条竖线，上下行连起来就是一条线，像文件列表 */
+.gg-outline-guides .gg-outline-panel-list { gap: 0; }
+.gg-outline.gg-outline-guides .gg-outline-panel .gg-outline-panel-list .gg-outline-row {
+  background-image: repeating-linear-gradient(to right,
+    var(--nav-indentation-guide-color, var(--background-modifier-border)) 0 1px,
+    transparent 1px 12px);
+  background-size: calc(var(--gg-depth, 0) * 12px) 100%;
+  background-position: 11px 0;
+  background-repeat: no-repeat;
+}

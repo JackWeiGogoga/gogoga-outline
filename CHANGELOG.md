@@ -4,6 +4,19 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-08
+
+### Added
+- The highlighted heading follows the cursor (#4): in editing view, click anywhere in the note (or move the cursor with the keyboard) and the outline highlights the section the cursor is in. Once the cursor scrolls off screen, the highlight goes back to following the scroll position, and after you click a heading in the outline it follows that heading instead of the old cursor.
+- The current heading scrolls to the middle of the panel (#4), so in a long outline you don't have to search for where you are. When the pointer is over the panel the row you are about to click is left in place. Opening the outline with the command also centers the current heading.
+- "Font size" setting for the full outline (11–18 px, default 12.5) (#4). "Show headings in their heading style" still scales each level from this size.
+- "Indent guides" setting, off by default (#4): vertical lines under each heading's subheadings, like the ones in the file explorer.
+- "Fit width to headings" setting, off by default (#3): each note's panel is as wide as its longest heading needs, up to the panel width setting, so panes side by side can each have their own width.
+
+### Changed
+- The current heading in the full outline now has a background tint as well as the accent color, like the core outline, so it stands out even with "Show headings in their heading style" on (#4).
+- Dragging the docked panel's edge now resizes only that pane (#3): panes side by side keep their own widths, and the width is remembered after restarting Obsidian. Double-click the edge to go back to the width in settings. Changing the panel width in settings resets every pane to it.
+
 ## [0.10.0] - 2026-11-23
 
 ### Added
@@ -120,7 +133,8 @@ First public release.
 - Rest the pointer on the rail to unfold the whole outline; a command opens it pinned with keyboard navigation.
 - Accurate jumps in both reading and editing mode, with one rail per pane.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.10.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.0...HEAD
+[0.11.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.10.0...0.11.0
 [0.10.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.9.0...0.10.0
 [0.9.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.8.2...0.9.0
 [0.8.2]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.8.1...0.8.2

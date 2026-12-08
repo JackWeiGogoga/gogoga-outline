@@ -89,7 +89,13 @@ A few more panel options, all off by default:
 - `Keep the full outline open`: the full outline stays open at the edge of the
   note instead of the rail, like a docked outline panel, and the note makes
   room for it. Clicking a heading scrolls to it; Esc doesn't close it; the
-  outline command moves keyboard focus into it. Not on phones.
+  outline command moves keyboard focus into it. Not on phones. Drag the panel's
+  inner edge to resize it for that pane only; double-click the edge to reset.
+- `Fit width to headings`: each note's panel is as wide as its longest heading
+  needs, up to `Panel width`.
+- `Font size`: text size of the full outline (default 12.5 px).
+- `Indent guides`: vertical lines under each heading's subheadings, like the file
+  explorer's.
 - `Keep the outline open after clicking`: clicking a heading scrolls to it and
   leaves the panel open; close it with Esc or the command. While it stays
   open, the section you scroll to is kept in view in the panel.
