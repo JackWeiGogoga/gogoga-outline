@@ -4,6 +4,8 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-08
+
 ### 新增
 - 支持 Extended Headings 插件的 H7～H12 标题（爱发电用户反馈）：导轨和完整大纲都列到 H12，一级一级缩进；「面板展开层级」能拉到 12；「按标题样式显示」时 H7～H12 用它设置的颜色、粗细和字号；级别标记写到 H12。以前「面板展开层级」「其他标题显示几层」设成最大值（6，即全部）的，会自动换成新的最大值 12。
 
@@ -142,7 +144,8 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 - 鼠标在导轨上停一下就展开全局大纲；命令可以固定打开大纲，并用键盘上下选择。
 - 阅读模式和编辑模式都能准确跳转，分屏时每个窗格各有一条导轨。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.1...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.12.0...HEAD
+[0.12.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.1...0.12.0
 [0.11.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.0...0.11.1
 [0.11.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.10.0...0.11.0
 [0.10.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.9.0...0.10.0
