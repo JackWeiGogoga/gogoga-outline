@@ -4,6 +4,11 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-08
+
+### Added
+- Drag a heading in the full outline to move its whole section, subheadings and text included, like the core outline (#6). An accent line shows where it will land; drop below the last row to move it to the end of the note. Heading levels stay as they are. The blank lines between sections travel with the section, so none are left behind where it was and it doesn't run into its new neighbours; notes written without blank lines, frontmatter, and a missing final newline are kept as they were. In editing view one undo puts everything back. Esc cancels the drag, and a press that barely moves is still a click. Desktop only, with a mouse.
+
 ## [0.12.0] - 2026-12-08
 
 ### Added
@@ -144,7 +149,8 @@ First public release.
 - Rest the pointer on the rail to unfold the whole outline; a command opens it pinned with keyboard navigation.
 - Accurate jumps in both reading and editing mode, with one rail per pane.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.12.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.0...HEAD
+[0.13.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.12.0...0.13.0
 [0.12.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.1...0.12.0
 [0.11.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.0...0.11.1
 [0.11.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.10.0...0.11.0

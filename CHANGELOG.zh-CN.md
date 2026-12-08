@@ -4,6 +4,11 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-08
+
+### 新增
+- 拖动完整大纲里的标题，整节（子标题和正文）一起移动，和原生大纲一样（#6）。强调色横线标出要放的位置，拖到最后一行下面就是挪到文末。标题级别不变。节与节之间的空行跟着这一节走，原位置不会留下多余空行，挪过去也不会和前后粘在一起；不空行的写法、frontmatter、文末没有换行都保持原样。编辑模式下撤销一次就全部恢复；拖到一半按 Esc 取消，按住只挪动一点点仍算点击。只在电脑上用鼠标拖。
+
 ## [0.12.0] - 2026-12-08
 
 ### 新增
@@ -144,7 +149,8 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 - 鼠标在导轨上停一下就展开全局大纲；命令可以固定打开大纲，并用键盘上下选择。
 - 阅读模式和编辑模式都能准确跳转，分屏时每个窗格各有一条导轨。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.12.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.0...HEAD
+[0.13.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.12.0...0.13.0
 [0.12.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.1...0.12.0
 [0.11.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.0...0.11.1
 [0.11.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.10.0...0.11.0

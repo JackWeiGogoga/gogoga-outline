@@ -121,6 +121,15 @@ A few more panel options, all off by default:
   row you are reading stays accent-colored.
 - `Show heading levels`: puts H1, H2, H3… in front of each row of the full outline.
 
+## Move sections
+
+Drag a heading in the full outline (docked, hovered open, or opened with the command)
+to move its whole section — subheadings and text — somewhere else in the note. An accent
+line shows where it will land; drop below the last row to move it to the end. Heading
+levels stay as they are, and blank lines don't pile up where the section was. In editing
+view one ⌘Z / Ctrl+Z undoes the move. Press Esc while dragging to cancel. A press that
+barely moves is still a click. Desktop only, with a mouse.
+
 ## Search headings
 
 To find a heading in a long note, the full outline has a search box at the top. Typing

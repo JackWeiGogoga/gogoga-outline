@@ -611,3 +611,24 @@
   background-position: 11px 0;
   background-repeat: no-repeat;
 }
+
+/* 拖动标题移动整节（#6）：被拖的那节变淡，插入位置画一条强调色横线 */
+.gg-outline-panel.gg-outline-dragging,
+.gg-outline-panel.gg-outline-dragging .gg-outline-row {
+  cursor: grabbing;
+}
+.gg-outline .gg-outline-panel .gg-outline-row.is-dragging {
+  opacity: 0.4;
+}
+.gg-outline-drop-line {
+  position: absolute;
+  inset-inline-end: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--interactive-accent);
+  pointer-events: none;
+  display: none;
+}
+.gg-outline-drop-line.is-shown {
+  display: block;
+}

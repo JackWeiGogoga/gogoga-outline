@@ -333,12 +333,72 @@ function phoneDevice() {
   return !s || Math.min(s.width, s.height) < 600;
 }
 
+/** 拖动大纲标题移动整节（#6）。heads：每个标题的 { level, line, text }（行号从 0 起），
+    把第 from 个标题连同它的子标题和正文挪到第 to 个标题前面（to === heads.length：挪到文末）。
+    标题级别不变。原位置不留多余空行：一节和下一节之间的空行跟着它走，插进去时下面补上同样的空行；
+    文件末尾的换行原样保留。挪不了（原地、挪进自己里面、标题行对不上）返回 null */
+function moveSectionText(text, heads, from, to) {
+  const n = heads.length;
+  if (from < 0 || from >= n || to < 0 || to > n) return null;
+  let end = from + 1;
+  while (end < n && heads[end].level > heads[from].level) end++;
+  if (to >= from && to <= end) return null;
+  const lines = text.split('\n');
+  const blank = (l) => l.trim() === '';
+  // 文件末尾的空行、换行单独拿出来，最后原样接回去
+  const tail = [];
+  while (lines.length && blank(lines[lines.length - 1])) tail.unshift(lines.pop());
+  // 缓存里的行号和正文对不上（刚打完字还没更新）：不动
+  for (const h of heads) {
+    const l = lines[h.line];
+    if (l === undefined) return null;
+    // 标题文字也要在这一行里（编辑器里刚撤销、刚打字，缓存还是旧的时，行号会错位）
+    if (h.text && !l.includes(h.text)) return null;
+    // 级别也要对上（Extended Headings 的 H7～H12 是 7～12 个 #）
+    const atx = l.match(/^ {0,3}(#{1,12})(\s|$)/);
+    if (atx) {
+      if (atx[1].length !== h.level) return null;
+      continue;
+    }
+    const setext = h.line + 1 < lines.length ? lines[h.line + 1].match(/^ {0,3}(=+|-+)\s*$/) : null;
+    if (!setext || (setext[1][0] === '=' ? 1 : 2) !== h.level) return null;
+  }
+  const s = heads[from].line;
+  const e = end < n ? heads[end].line : lines.length;
+  const block = lines.slice(s, e);
+  // 这一节末尾的空行是它和下一节之间的分隔
+  const sep = [];
+  while (block.length && blank(block[block.length - 1])) sep.unshift(block.pop());
+  // 最后一节没有下一节：用它上面那段空行当分隔（和笔记原来的写法一样）
+  if (end >= n) {
+    let k = s;
+    while (k > 0 && blank(lines[k - 1])) k--;
+    sep.push(...lines.slice(k, s));
+  }
+  const rest = lines.slice(0, s).concat(lines.slice(e));
+  // 挪走的是最后一节：它上面的分隔空行已经算进 sep，别留在文末
+  if (end >= n) while (rest.length && blank(rest[rest.length - 1])) rest.pop();
+  let out;
+  if (to === n) {
+    out = rest.concat(sep, block);
+  } else {
+    let p = heads[to].line;
+    if (p >= e) p -= e - s;
+    out = rest.slice(0, p).concat(block, sep, rest.slice(p));
+  }
+  return out.concat(tail).join('\n');
+}
+
 class Rail {
   constructor(plugin, view) {
     this.plugin = plugin;
     this.view = view;
     this.headings = [];
     this.rows = new Map(); // heading index -> panel row (insertion = doc order)
+    this.drag = null;        // 正在拖的标题（#6）
+    this.dragCleanup = null;
+    this.dragEndAt = 0;
+    this.moveLockUntil = 0;  // 挪完到标题缓存更新之前不让再拖
     this.activeIndex = -1;
     this.hoverIndex = -1;
     this.focusIndex = -1;
@@ -680,6 +740,9 @@ class Rail {
       return;
     }
     this.structureSig = key;
+    // 标题结构变了：拖到一半的标题序号已经对不上；挪完等的就是这次更新
+    this.cancelDrag();
+    this.moveLockUntil = 0;
     this.headings = headings;
     this.resultCache = null;
     if (this.foldFile !== file) {
@@ -883,11 +946,16 @@ class Rail {
       );
       shown++;
       row.addEventListener('mousedown', (e) => e.preventDefault());
+      row.addEventListener('pointerdown', (e) => this.onRowDown(e, i));
       row.addEventListener('click', (e) => {
         e.preventDefault();
+        // 刚拖完松手时浏览器补发的 click，不算点标题
+        if (Date.now() - this.dragEndAt < 300) return;
         this.jumpTo(i);
       });
-      row.addEventListener('mouseenter', () => this.setFocusRow(i));
+      row.addEventListener('mouseenter', () => {
+        if (!this.drag) this.setFocusRow(i);
+      });
       // A click toggles one level; a double click opens the whole branch.
       // The double click's own two clicks toggle twice, ending where they
       // started, so it only needs to add the rest.
@@ -916,6 +984,161 @@ class Rail {
     this.applyFolding();
     this.measureWidth();
     this.applyWidth();
+  }
+
+  /* ---------------- 拖动标题移动整节（#6） ---------------- */
+
+  /** 第 i 个标题这一节到哪里为止：下一个同级或更高级标题的序号 */
+  sectionEnd(i) {
+    let j = i + 1;
+    while (j < this.headings.length && this.headings[j].level > this.headings[i].level) j++;
+    return j;
+  }
+
+  /** 只在电脑上用鼠标拖；搜索结果里不拖。按下后挪动超过几像素才算拖，不然还是点击跳转 */
+  onRowDown(e, i) {
+    if (e.button !== 0 || e.pointerType !== 'mouse' || this.mobile || this.query || this.drag) return;
+    // 上一次挪动还没反映到标题缓存里：行号是旧的，这时候再挪会挪错地方
+    if (Date.now() < this.moveLockUntil) return;
+    if (e.target.closest('.gg-outline-arrow')) return;
+    const win = e.view || window;
+    const doc = win.document;
+    const d = { from: i, end: this.sectionEnd(i), x: e.clientX, y: e.clientY, active: false, to: -1, raf: 0, py: e.clientY };
+    const move = (ev) => {
+      d.py = ev.clientY;
+      if (!d.active) {
+        if (Math.abs(ev.clientY - d.y) < 5 && Math.abs(ev.clientX - d.x) < 5) return;
+        if (!this.rows.has(i)) return cleanup();
+        d.active = true;
+        this.drag = d;
+        this.cancelClose();
+        this.panelEl.addClass('gg-outline-dragging');
+        for (let k = d.from; k < d.end; k++) {
+          const r = this.rows.get(k);
+          if (r) r.addClass('is-dragging');
+        }
+        const src = this.rows.get(i);
+        if (src) src.removeClass('is-focus');
+        d.line = this.panelEl.createDiv({ cls: 'gg-outline-drop-line' });
+        d.line.style.insetInlineStart = src ? src.style.paddingInlineStart : '8px';
+        const tick = () => {
+          d.raf = win.requestAnimationFrame(tick);
+          this.dragAutoScroll(d);
+        };
+        d.raf = win.requestAnimationFrame(tick);
+      }
+      ev.preventDefault();
+      this.dragTarget(d);
+    };
+    const up = (ev) => {
+      const done = d.active;
+      const to = d.to;
+      cleanup();
+      if (!done) return;
+      ev.preventDefault();
+      this.dragEndAt = Date.now();
+      if (to >= 0) this.moveSection(d.from, to);
+      if (!this.panelEl.matches(':hover')) this.onLeave(false);
+    };
+    const key = (ev) => {
+      if (ev.key !== 'Escape' || !d.active) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      cleanup();
+    };
+    const cleanup = () => {
+      doc.removeEventListener('pointermove', move, true);
+      doc.removeEventListener('pointerup', up, true);
+      doc.removeEventListener('pointercancel', cleanup, true);
+      doc.removeEventListener('keydown', key, true);
+      win.cancelAnimationFrame(d.raf);
+      if (d.line) d.line.remove();
+      this.panelEl.removeClass('gg-outline-dragging');
+      for (const r of this.rows.values()) r.removeClass('is-dragging');
+      if (this.drag === d) this.drag = null;
+      if (this.dragCleanup === cleanup) this.dragCleanup = null;
+    };
+    this.dragCleanup = cleanup;
+    doc.addEventListener('pointermove', move, true);
+    doc.addEventListener('pointerup', up, true);
+    doc.addEventListener('pointercancel', cleanup, true);
+    doc.addEventListener('keydown', key, true);
+  }
+
+  cancelDrag() {
+    if (this.dragCleanup) this.dragCleanup();
+  }
+
+  /** 离鼠标最近的那条缝：某一行的上沿（放到那个标题前面），或最后一行的下沿（放到文末）。
+      落在自己这一节上、或紧挨着它的上下两条缝，等于没动：不画线，松手什么也不改 */
+  dragTarget(d) {
+    const pr = this.panelEl.getBoundingClientRect();
+    let best = null;
+    let last = null;
+    for (const [k, r] of this.rows) {
+      if (r.hasClass('is-folded-away') || !r.offsetParent) continue;
+      const rr = r.getBoundingClientRect();
+      last = rr;
+      const dist = Math.abs(rr.top - d.py);
+      if (!best || dist < best.dist) best = { to: k, y: rr.top, dist };
+    }
+    if (last) {
+      const dist = Math.abs(last.bottom - d.py);
+      if (!best || dist < best.dist) best = { to: this.headings.length, y: last.bottom, dist };
+    }
+    if (best && best.to >= d.from && best.to <= d.end) best = null;
+    d.to = best ? best.to : -1;
+    if (!d.line) return;
+    d.line.toggleClass('is-shown', !!best);
+    if (best) d.line.style.top = best.y - pr.top + this.panelEl.scrollTop - 1 + 'px';
+  }
+
+  /** 拖到面板上下边缘：面板跟着滚 */
+  dragAutoScroll(d) {
+    const p = this.panelEl;
+    const pr = p.getBoundingClientRect();
+    const zone = 28;
+    let v = 0;
+    if (d.py < pr.top + zone) v = -Math.ceil((pr.top + zone - d.py) / 3);
+    else if (d.py > pr.bottom - zone) v = Math.ceil((d.py - (pr.bottom - zone)) / 3);
+    if (!v) return;
+    const before = p.scrollTop;
+    p.scrollTop += Math.max(-16, Math.min(16, v));
+    if (p.scrollTop !== before) this.dragTarget(d);
+  }
+
+  /** 把第 from 个标题这一节挪到第 to 个标题前面（to 等于标题数：挪到文末）。
+      编辑视图里走编辑器，只换改动的那一段，一次 ⌘Z 撤回；阅读视图直接改文件 */
+  async moveSection(from, to) {
+    const file = this.view.file;
+    if (!file) return false;
+    const heads = this.headings.map((h) => ({ level: h.level, line: h.position.start.line, text: h.heading.trim() }));
+    const editor = this.view.getMode() === 'source' ? this.view.editor : null;
+    if (editor) {
+      const text = editor.getValue();
+      const next = moveSectionText(text, heads, from, to);
+      if (next == null) return false;
+      let a = 0;
+      while (a < text.length && a < next.length && text[a] === next[a]) a++;
+      let b = 0;
+      while (b < text.length - a && b < next.length - a && text[text.length - 1 - b] === next[next.length - 1 - b]) b++;
+      editor.replaceRange(next.slice(a, next.length - b), editor.offsetToPos(a), editor.offsetToPos(text.length - b));
+      // 标题缓存要等文件存盘才更新（平时编辑器停手 2 秒才存）：马上存，大纲立刻换成新顺序；
+      // 更新前不让再拖（refresh 看到新结构就解锁，最多锁 3 秒）
+      this.moveLockUntil = Date.now() + 3000;
+      this.view.save();
+      return true;
+    }
+    let ok = false;
+    this.moveLockUntil = Date.now() + 3000;
+    await this.plugin.app.vault.process(file, (text) => {
+      const next = moveSectionText(text, heads, from, to);
+      if (next == null) return text;
+      ok = true;
+      return next;
+    });
+    if (!ok) this.moveLockUntil = 0;
+    return ok;
   }
 
   /** Clicking a heading on the rail or in the panel. */
@@ -1188,6 +1411,8 @@ class Rail {
       half cancels it, which is what lets you cross the gap between the
       dashes and the panel without it snapping shut. */
   onLeave(fromRail) {
+    // 拖标题时鼠标出了面板也不收起
+    if (this.drag) return;
     this.cancelDwell();
     if (fromRail) this.resetWave();
     // #5：常驻、命令打开的面板不会收起，鼠标停过的那行底色会一直留着。
@@ -1921,6 +2146,7 @@ class Rail {
   }
 
   destroy() {
+    this.cancelDrag();
     if (this.raf) cancelAnimationFrame(this.raf);
     if (this.layoutRaf) cancelAnimationFrame(this.layoutRaf);
     if (this.styleRaf) cancelAnimationFrame(this.styleRaf);
