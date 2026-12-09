@@ -745,6 +745,7 @@ class Rail {
       if (this.docked()) this.clearSearch();
       else this.collapse();
       this.cursorLine = null;
+      this.jumpedIndex = null;
     }
     this.shownFile = file;
     const key = this.structureKey(file, headings);
@@ -758,6 +759,8 @@ class Rail {
     // 标题结构变了：拖到一半的标题序号已经对不上；挪完等的就是这次更新
     this.cancelDrag();
     this.moveLockUntil = 0;
+    // 序号对不上了
+    this.jumpedIndex = null;
     this.headings = headings;
     this.resultCache = null;
     if (this.foldFile !== file) {
@@ -1172,6 +1175,7 @@ class Rail {
   jumpTo(index) {
     // 跳过去以后看的是那个标题，不是原来光标那里（光标还在屏幕上也不认）
     this.cursorLine = null;
+    this.jumpedIndex = index;
     if (this.docked() && this.expanded) {
       for (let i = index; i !== undefined && i >= 0; i = this.parentOf.get(i)) this.manualClosed.delete(i);
       this.anchorRow(index, 1500);
@@ -1232,6 +1236,12 @@ class Rail {
   anchorRow(index, ms) {
     const row = this.rows.get(index);
     if (!row || !this.expanded) return;
+    // 这一行还折着（点导轨跳到一个没露出来的标题，#9）：量出来的位置是 0，
+    // 按它挪会把面板推到笔记顶上。不记，面板照常以导轨为中心
+    if (!row.getClientRects().length) {
+      this.anchor = null;
+      return;
+    }
     this.anchor = { index, top: row.getBoundingClientRect().top, until: Date.now() + ms };
   }
 
@@ -2151,6 +2161,14 @@ class Rail {
       if (top <= probe) next = i;
       else break;
     }
+    // 刚点过去的标题（#9）：笔记到底了滚不到让它到顶，按视口顶部算会退回上面的标题，
+    // 「只展开当前标题」还会把刚点开的那一节又折回去。它还在屏幕上、后面的标题也没滚过来，就还算它
+    const j = this.jumpedIndex;
+    if (j != null && j >= 0 && this.headings[j]) {
+      const top = this.blockTop(cm, this.headings[j].position.start.line, origin);
+      if (next < j && top != null && top >= s.scrollTop - 4 && top < s.scrollTop + s.clientHeight) next = j;
+      else this.jumpedIndex = null;
+    }
     this.setActive(next);
   }
 
@@ -2181,6 +2199,8 @@ class Rail {
   onCursor(state) {
     try {
       this.cursorLine = state.doc.lineAt(state.selection.main.head).number - 1;
+      // 动了光标：以光标为准，刚点的标题不再保留
+      this.jumpedIndex = null;
     } catch (e) {
       return;
     }

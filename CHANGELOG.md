@@ -4,6 +4,12 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-10
+
+### Fixed
+- Clicking a heading on the rail while the full outline is open no longer throws the panel to the top of the note (#9). It happened with "Keep the outline open after clicking" and "Expand only the current heading" on, when the heading clicked was still folded away in the panel: the panel now stays centered on the rail.
+- After jumping to a heading near the end of a short note, that heading stays current. Before, because the note could not scroll far enough to bring it to the top, the highlight fell back to a heading above it once the scroll stopped, and "Expand only the current heading" folded the section you had just opened.
+
 ## [0.14.0] - 2026-12-09
 
 ### Added
@@ -162,7 +168,8 @@ First public release.
 - Rest the pointer on the rail to unfold the whole outline; a command opens it pinned with keyboard navigation.
 - Accurate jumps in both reading and editing mode, with one rail per pane.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.1...HEAD
+[0.14.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.0...0.14.1
 [0.14.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.1...0.14.0
 [0.13.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.0...0.13.1
 [0.13.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.12.0...0.13.0
