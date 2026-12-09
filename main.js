@@ -72,6 +72,8 @@ const STRINGS = {
     headingStyleDesc: 'Rows in the full outline take the color, weight and (slightly) the size of their heading level, as set by your theme, so levels are easier to tell apart.',
     expandRow: 'Expand (double-click: expand all)',
     collapseRow: 'Collapse',
+    foldAll: 'Collapse all headings',
+    unfoldAll: 'Expand all headings',
     writingHeading: 'Writing (gogoga theme)',
     writingDesc: 'These switch on effects built into the gogoga theme and do nothing under other themes. Each also has a command you can bind to a hotkey.',
     commandToggleFocus: 'Toggle focus mode',
@@ -142,6 +144,8 @@ const STRINGS = {
     headingStyleDesc: '完整大纲里每行用对应标题级别的颜色、粗细，字号也略按级别变化（跟着主题），层级更好分辨',
     expandRow: '展开（双击全部展开）',
     collapseRow: '收起',
+    foldAll: '折叠全部标题',
+    unfoldAll: '展开全部标题',
     writingHeading: '写作辅助（gogoga 主题）',
     writingDesc: '这两项打开的是 gogoga 主题自带的效果，换成别的主题不起作用。每项都有对应的命令，可以在「快捷键」里绑定。',
     commandToggleFocus: '切换聚焦模式',
@@ -454,6 +458,14 @@ class Rail {
       attr: { type: 'search', placeholder: t('searchPlaceholder'), spellcheck: 'false' },
     });
     this.searchCount = this.searchEl.createSpan({ cls: 'gg-outline-search-count' });
+    // 一键折叠 / 展开全部标题（#8）：开了折叠才有；还有没展开的就显示「全部展开」，全展开了显示「全部折叠」
+    this.foldBtn = this.searchEl.createEl('button', { cls: 'gg-outline-fold-all', attr: { type: 'button' } });
+    this.foldBtn.addEventListener('mousedown', (e) => e.preventDefault());
+    this.foldBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (this.foldBtn.dataset.action === 'unfold') this.unfoldAll();
+      else this.foldAll();
+    });
     this.panelListEl = this.panelEl.createDiv({ cls: 'gg-outline-panel-list' });
     // 常驻时面板朝正文那边的竖边能拖，像 Obsidian 分屏中间的分隔条（群友建议）；松手记进设置的「面板宽度」，双击恢复默认
     this.resizeEl = this.el.createDiv({ cls: 'gg-outline-resizer', attr: { 'aria-label': t('resizeTip') } });
@@ -1228,8 +1240,9 @@ class Rail {
   restoreAnchor() {
     const a = this.anchor;
     if (!a || Date.now() > a.until || !this.expanded) return;
-    const row = this.rows.get(a.index);
-    if (!row || row.hasClass('is-folded-away')) return;
+    // 行按序号找（面板可能重建过）；一键折叠按钮直接存元素
+    const row = a.el || this.rows.get(a.index);
+    if (!row || !row.isConnected || row.hasClass('is-folded-away')) return;
     const delta = a.top - row.getBoundingClientRect().top;
     if (Math.abs(delta) < 0.5) return;
     const host = this.view.contentEl.getBoundingClientRect();
@@ -1253,7 +1266,67 @@ class Rail {
       if (folding && row.hasClass('has-children')) arrow.setAttr('aria-label', t(open ? 'collapseRow' : 'expandRow'));
       else arrow.removeAttribute('aria-label');
     }
+    this.markActiveProxy();
+    this.updateFoldBtn();
     this.restoreAnchor();
+  }
+
+  /** 当前标题被折叠起来了：由最近的、还显示着的上级标题替它亮（#8） */
+  markActiveProxy() {
+    const proxy = this.activeIndex >= 0 ? this.rowIndexFor(this.activeIndex) : -1;
+    for (const [i, row] of this.rows) row.toggleClass('is-active-proxy', i === proxy && i !== this.activeIndex);
+  }
+
+  updateFoldBtn() {
+    const b = this.foldBtn;
+    if (!b) return;
+    let any = false;
+    let closed = false;
+    for (const [i, row] of this.rows) {
+      if (!row.hasClass('has-children')) continue;
+      any = true;
+      if (!this.isOpen(i)) closed = true;
+    }
+    b.toggle(this.folds() && any && !this.query);
+    const action = closed ? 'unfold' : 'fold';
+    if (b.dataset.action === action) return;
+    b.dataset.action = action;
+    setIcon(b, closed ? 'chevrons-up-down' : 'chevrons-down-up');
+    b.setAttr('aria-label', t(closed ? 'unfoldAll' : 'foldAll'));
+  }
+
+  /** 全部折叠：只留最上一层。整篇只有一个一级标题当总标题时，它保持展开，露出下面一层 */
+  foldAll() {
+    for (const [i, row] of this.rows) {
+      if (!row.hasClass('has-children')) continue;
+      this.manualOpen.delete(i);
+      this.manualClosed.delete(i);
+      if (this.foldBase === 1 && this.parentOf.get(i) < 0) this.manualOpen.add(i);
+      else this.manualClosed.add(i);
+    }
+    this.afterFoldAll();
+  }
+
+  unfoldAll() {
+    for (const [i, row] of this.rows) {
+      if (!row.hasClass('has-children')) continue;
+      this.manualClosed.delete(i);
+      this.manualOpen.add(i);
+    }
+    this.afterFoldAll();
+  }
+
+  /** 折完、展开完：当前标题（或替它亮的上级）留在面板看得见的地方。
+      悬停展开的面板以导轨为中心，变矮变高会重新居中，按钮就从鼠标底下跑开、鼠标出了面板面板就收起：
+      和点折叠箭头一样，把面板挪回去，让按钮留在原处 */
+  afterFoldAll() {
+    if (this.expanded && this.foldBtn.isConnected) {
+      this.anchor = { el: this.foldBtn, top: this.foldBtn.getBoundingClientRect().top, until: Date.now() + 400 };
+    }
+    this.applyFolding();
+    if (!this.expanded || this.query) return;
+    const shown = this.rows.get(this.rowIndexFor(this.activeIndex));
+    if (shown) this.revealRow(shown, false);
   }
 
   toggleRow(index) {
@@ -1589,6 +1662,7 @@ class Rail {
     const terms = searchTerms(this.query);
     const on = terms.length > 0;
     this.el.toggleClass('gg-outline-searching', on);
+    this.updateFoldBtn();
     this.matchList = [];
     this.resultRows = new Map();
     this.markRail(true);
@@ -2094,6 +2168,7 @@ class Rail {
     const row = this.rows.get(index);
     if (row) row.addClass('is-active');
     if (this.plugin.settings.panelFocusBranch) this.applyFolding();
+    else this.markActiveProxy();
     // Keep the section being read in view while the panel stays open
     // #4：当前标题移到面板中间；鼠标在面板上（正在点、正在看）时只保证露出来，不把行从鼠标底下挪走
     if (this.expanded && !this.query) {
@@ -2235,6 +2310,20 @@ module.exports = class GogogaOutline extends Plugin {
         return true;
       },
     });
+
+    // #8：一键折叠 / 展开全部标题（开了「标题折叠箭头」或「只展开当前标题」才有）
+    for (const [id, method] of [['fold-all-headings', 'foldAll'], ['unfold-all-headings', 'unfoldAll']]) {
+      this.addCommand({
+        id,
+        name: t(method),
+        checkCallback: (checking) => {
+          const rail = this.activeRail();
+          if (!rail || !rail.folds() || rail.headings.length < this.settings.minHeadings) return false;
+          if (!checking) rail[method]();
+          return true;
+        },
+      });
+    }
 
     this.addCommand({
       id: 'toggle-focus-mode',

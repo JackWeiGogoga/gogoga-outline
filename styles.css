@@ -637,3 +637,38 @@
 .gg-outline-drop-line.is-shown {
   display: block;
 }
+
+/* 一键折叠 / 展开全部标题（#8）：搜索框右边的小图标按钮 */
+.gg-outline .gg-outline-fold-all,
+.gg-outline .gg-outline-fold-all:hover,
+.gg-outline .gg-outline-fold-all:focus {
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+.gg-outline .gg-outline-fold-all {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-s, 4px);
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+.gg-outline .gg-outline-fold-all:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+.gg-outline .gg-outline-fold-all svg { width: 15px; height: 15px; }
+
+/* 当前标题被折叠起来时，替它亮的上级标题：和当前标题一样的强调色 + 底色 */
+.gg-outline .gg-outline-panel .gg-outline-row.is-active-proxy {
+  color: var(--text-accent);
+  font-weight: 500;
+  background-color: var(--nav-item-background-active, var(--background-modifier-hover));
+}
+.gg-outline-hstyle .gg-outline-panel .gg-outline-row.is-active-proxy .gg-outline-row-text { color: var(--text-accent); }

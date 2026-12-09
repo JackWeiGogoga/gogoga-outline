@@ -4,6 +4,14 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-09
+
+### 新增
+- 一键折叠 / 展开全部标题（#8）：打开「标题折叠箭头」或「只展开当前标题」后，完整大纲右上角（搜索框右边）有一个按钮，在两者之间切换；也有「折叠全部标题」「展开全部标题」两条命令，可以绑快捷键。全部折叠只留最上一层；整篇只有一个一级标题时，它当作总标题保持展开，露出下面各章。悬停展开的面板里点按钮后，大纲变矮或变高，按钮仍留在鼠标底下，面板不会跑开、收起。
+
+### 变更
+- 当前标题被折叠起来时，由最近的、还显示着的上级标题替它高亮。
+
 ## [0.13.1] - 2026-12-09
 
 ### 修复
@@ -154,7 +162,8 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 - 鼠标在导轨上停一下就展开全局大纲；命令可以固定打开大纲，并用键盘上下选择。
 - 阅读模式和编辑模式都能准确跳转，分屏时每个窗格各有一条导轨。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.1...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.0...HEAD
+[0.14.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.1...0.14.0
 [0.13.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.0...0.13.1
 [0.13.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.12.0...0.13.0
 [0.12.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.1...0.12.0

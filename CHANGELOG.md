@@ -4,6 +4,14 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-09
+
+### Added
+- Collapse or expand every heading at once (#8): with "Fold arrows" or "Expand only the current heading" on, a button at the top right of the full outline, next to the search box, toggles between the two, and there are commands "Collapse all headings" and "Expand all headings" to bind to hotkeys. Collapsing keeps the top level; in a note under a single top heading, that title stays open so its sections still show. In a panel opened by hovering, the button stays under the pointer after the outline gets shorter or taller, so the panel doesn't slip away and close.
+
+### Changed
+- When the current heading is folded away, the nearest heading above it that is still showing is highlighted in its place.
+
 ## [0.13.1] - 2026-12-09
 
 ### Fixed
@@ -154,7 +162,8 @@ First public release.
 - Rest the pointer on the rail to unfold the whole outline; a command opens it pinned with keyboard navigation.
 - Accurate jumps in both reading and editing mode, with one rail per pane.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.1...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.0...HEAD
+[0.14.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.1...0.14.0
 [0.13.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.0...0.13.1
 [0.13.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.12.0...0.13.0
 [0.12.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.1...0.12.0

@@ -114,6 +114,11 @@ A few more panel options, all off by default:
   that section, double-click to unfold everything under it, or use ←/→ when
   the panel has focus. Folds last while the note stays open and reset when
   you switch notes; search ignores them.
+- With either of the two above on, a button at the top right of the full
+  outline (next to the search box) collapses or expands every heading at
+  once, and there are commands for both (`Collapse all headings`,
+  `Expand all headings`). Collapsing keeps the top level; in a note under a
+  single top heading, that title stays open so its sections still show.
 - `Show full titles`: long headings wrap instead of being cut off.
 - `Show headings in their heading style`: each row in the full outline takes
   the color, weight and font your theme gives that heading level, with its
