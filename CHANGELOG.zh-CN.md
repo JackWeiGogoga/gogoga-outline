@@ -4,6 +4,11 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-09
+
+### 修复
+- 完整大纲常驻时编辑标题，大纲不再滚走又滚回来（#7）。以前改标题后，大纲会先跳到顶上，再滚回当前标题；现在位置保持不动，面板展开时重建的那几行也不再播淡入动画。
+
 ## [0.13.0] - 2026-12-08
 
 ### 新增
@@ -149,7 +154,8 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 - 鼠标在导轨上停一下就展开全局大纲；命令可以固定打开大纲，并用键盘上下选择。
 - 阅读模式和编辑模式都能准确跳转，分屏时每个窗格各有一条导轨。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.1...HEAD
+[0.13.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.0...0.13.1
 [0.13.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.12.0...0.13.0
 [0.12.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.1...0.12.0
 [0.11.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.0...0.11.1

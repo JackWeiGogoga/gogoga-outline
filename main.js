@@ -725,6 +725,9 @@ class Rail {
     const file = this.view.file;
     const cache = file ? this.plugin.app.metadataCache.getFileCache(file) : null;
     const headings = (cache && cache.headings) || [];
+    // 同一篇笔记里重建（比如改标题文字，每打一个字结构都变）：面板滚动位置原样留着，
+    // 不然清空列表时回到顶上、再平滑滚回当前标题，每打一个字动一次（#7）
+    const sameFile = this.shownFile === file;
     // 换了一篇笔记：上一篇的搜索不带过来；没常驻时面板也收起
     if (this.shownFile !== undefined && this.shownFile !== file) {
       if (this.docked()) this.clearSearch();
@@ -751,6 +754,7 @@ class Rail {
       this.manualClosed.clear();
     }
 
+    const keepScroll = sameFile ? this.panelEl.scrollTop : null;
     this.detachScroll();
     this.listEl.empty();
     this.railIdx = [];
@@ -776,7 +780,18 @@ class Rail {
 
     this.railKey = '';
     this.buildRail();
+    // 面板开着时在同一篇里重建（改标题文字每打一个字都会）：新行不播淡入、滑入的进场动画，
+    // 不然整个大纲每打一个字晃一下（#7）。下一帧样式定下来以后再去掉
+    const quiet = sameFile && this.expanded;
+    if (quiet) {
+      this.panelEl.addClass('gg-outline-quiet');
+      window.cancelAnimationFrame(this.quietFrame || 0);
+      this.quietFrame = window.requestAnimationFrame(() => {
+        this.quietFrame = window.requestAnimationFrame(() => this.panelEl.removeClass('gg-outline-quiet'));
+      });
+    }
     this.buildPanel();
+    if (keepScroll != null) this.panelEl.scrollTop = keepScroll;
     this.attachScroll();
     this.syncActive();
     this.dock();

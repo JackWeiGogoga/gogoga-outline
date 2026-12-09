@@ -4,6 +4,11 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-09
+
+### Fixed
+- Editing a heading while the full outline is docked no longer makes the outline scroll away and back (#7). Before, after you changed a heading the outline jumped to the top and then scrolled back to the current heading. It now stays where it is, and rows rebuilt while the panel is open no longer fade in.
+
 ## [0.13.0] - 2026-12-08
 
 ### Added
@@ -149,7 +154,8 @@ First public release.
 - Rest the pointer on the rail to unfold the whole outline; a command opens it pinned with keyboard navigation.
 - Accurate jumps in both reading and editing mode, with one rail per pane.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.1...HEAD
+[0.13.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.0...0.13.1
 [0.13.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.12.0...0.13.0
 [0.12.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.1...0.12.0
 [0.11.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.11.0...0.11.1

@@ -272,6 +272,11 @@
   background-color: var(--nav-item-background-active, var(--background-modifier-hover));
 }
 
+/* 面板开着时重建（改标题文字）：新行直接到位，不播进场动画（#7） */
+.gg-outline .gg-outline-panel.gg-outline-quiet .gg-outline-row {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gg-outline-tick,
   .gg-outline-preview,
