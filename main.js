@@ -574,6 +574,11 @@ class Rail {
     this.panelEl.addEventListener('mouseenter', () => this.cancelClose());
     this.panelEl.addEventListener('mouseleave', () => this.onLeave(false));
     this.panelEl.addEventListener('keydown', (e) => this.handlePanelKey(e));
+    // 固定着（#10）：键盘焦点离开面板（点回正文）后，键盘光标那行的底色没用了，清掉
+    this.panelEl.addEventListener('focusout', (e) => {
+      if (!this.fixed || this.panelEl.contains(e.relatedTarget) || this.panelEl.matches(':hover')) return;
+      this.clearFocusRow();
+    });
 
     this.apply();
     this.refresh();
@@ -1025,7 +1030,7 @@ class Rail {
         this.jumpTo(i);
       });
       row.addEventListener('mouseenter', () => {
-        if (!this.drag) this.setFocusRow(i);
+        if (!this.drag) this.setFocusRow(i, false, false, true);
       });
       // A click toggles one level; a double click opens the whole branch.
       // The double click's own two clicks toggle twice, ending where they
@@ -1626,9 +1631,16 @@ class Rail {
     if (this.drag) return;
     this.cancelDwell();
     if (fromRail) this.resetWave();
-    // #5：常驻、命令打开的面板不会收起，鼠标停过的那行底色会一直留着。
-    // 鼠标离开面板就清掉；键盘还在面板里（搜索框、方向键选行）时留着，那是键盘的光标
-    if (!fromRail && !this.panelEl.contains(document.activeElement)) this.clearFocusRow();
+    // #5：常驻、命令打开、固定的面板不会收起，鼠标停过的那行底色会一直留着。
+    // 鼠标停出来的，鼠标离开面板就清掉（键盘焦点在搜索框里也清：不然和当前标题的高亮成了两个底色）；
+    // 方向键选的、打开时定的，键盘还在面板里时留着，那是键盘的光标
+    if (!fromRail && (this.focusByMouse || !this.panelEl.contains(document.activeElement))) this.clearFocusRow();
+    // 从导轨上划过（短横带着面板里的行走）：离开导轨、又没进面板就清掉
+    if (fromRail && this.focusByMouse) {
+      window.setTimeout(() => {
+        if (this.focusByMouse && !this.panelEl.matches(':hover') && !this.listEl.matches(':hover')) this.clearFocusRow();
+      }, CLOSE_GRACE);
+    }
     if (!this.expanded || this.pinned) return;
     this.cancelClose();
     this.closeTimer = window.setTimeout(() => this.collapse(), CLOSE_GRACE);
@@ -1651,7 +1663,9 @@ class Rail {
     this.focusIndex = -1;
   }
 
-  setFocusRow(index, scrollIntoView, center) {
+  /** byMouse：鼠标停出来的（离开就清）；不传是键盘、打开面板时定的 */
+  setFocusRow(index, scrollIntoView, center, byMouse) {
+    this.focusByMouse = !!byMouse;
     const prev = this.rows.get(this.focusIndex);
     if (prev && index !== this.focusIndex) prev.removeClass('is-focus');
     this.focusIndex = index;
@@ -1995,7 +2009,7 @@ class Rail {
         if (this.expanded) {
           // The panel already shows every heading, so the rail scrubs it
           // instead of stacking a preview card on top of it.
-          this.setFocusRow(this.rowIndexFor(this.hoverIndex), true);
+          this.setFocusRow(this.rowIndexFor(this.hoverIndex), true, false, true);
         } else if (this.touch && this.touch.live) {
           this.showPreview(this.hoverIndex, items[nearest], true);
         } else if (this.plugin.settings.showPreview && !this.mobile) {

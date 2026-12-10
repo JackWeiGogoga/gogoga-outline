@@ -4,6 +4,11 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-10
+
+### Fixed
+- In a pinned outline, the row the pointer last rested on no longer keeps its grey background after the pointer leaves while the search box has focus, which looked like a second current heading. A row picked with the arrow keys is cleared too once you click back into the note.
+
 ## [0.15.0] - 2026-12-10
 
 ### Added
@@ -174,7 +179,8 @@ First public release.
 - Rest the pointer on the rail to unfold the whole outline; a command opens it pinned with keyboard navigation.
 - Accurate jumps in both reading and editing mode, with one rail per pane.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.1...HEAD
+[0.15.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.0...0.15.1
 [0.15.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.1...0.15.0
 [0.14.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.0...0.14.1
 [0.14.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.1...0.14.0
