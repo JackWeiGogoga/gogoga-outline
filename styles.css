@@ -689,3 +689,17 @@
   visibility: hidden;
   pointer-events: none;
 }
+
+/* 标题里的链接（#11）：和正文链接同色，悬停加下划线；点它打开链接，点这一行别处跳到标题 */
+.gg-outline .gg-outline-link {
+  color: var(--link-color);
+  text-decoration: none;
+  cursor: var(--cursor-link, pointer);
+}
+.gg-outline .gg-outline-panel .gg-outline-link:hover {
+  color: var(--link-color-hover);
+  text-decoration: underline;
+}
+.gg-outline .gg-outline-link.is-external {
+  color: var(--link-external-color, var(--link-color));
+}

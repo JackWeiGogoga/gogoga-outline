@@ -90,14 +90,26 @@ right next to the pointer, so moving straight in reaches it. Passing over the
 edge without stopping does nothing. Phones and tablets have no hover and keep
 the rail.
 
-**Pin the outline**: a pin button sits at the top of the panel, right of the
-search box. While pinned, the outline stays open as you click into the note,
-type, press Esc or move the pointer away; it still floats over the note, which
-doesn't make room for it. Clicking a heading jumps as usual, and it stays
-pinned when you switch notes. Click the pin again, or run "Pin or unpin the
-outline" or "Toggle global outline", to unpin. Each pane is pinned on its own,
-and nothing stays pinned after a restart. There is no pin while `Keep the full
-outline open` is on.
+**How the outline shows**: the button at the top of the panel, right of the
+search box, opens a menu with three choices:
+
+- **Normal**: the outline closes when you move away (the default).
+- **Pinned**: the outline stays open as you click into the note, type, press
+  Esc or move the pointer away; it still floats over the note, which doesn't
+  make room for it. Clicking a heading jumps as usual, and it stays pinned when
+  you switch notes. Each pane is pinned on its own, and nothing stays pinned
+  after a restart. The "Pin or unpin the outline" command does the same.
+- **Always open**: the same as the `Keep the full outline open` setting below,
+  for every pane. The "Toggle keeping the full outline open" command switches
+  it too, so you can bind a hotkey to it.
+
+The button shows a pin while pinned and a panel icon while always open.
+
+**Links in headings**: a heading such as `## See [[Other note]]` shows as
+"See Other note" in the outline, with the link in link color. Click the link
+text to open it (Ctrl/Cmd-click or middle-click for a new tab, hold Ctrl/Cmd
+to preview it); click anywhere else on the row to jump to the heading.
+Searching matches the text as shown.
 
 A few more panel options, all off by default:
 

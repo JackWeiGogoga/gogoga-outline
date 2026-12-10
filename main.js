@@ -11,7 +11,7 @@
  * a 50-heading document behaves the same as a 5-heading one.
  * Companion to the gogoga theme. */
 
-const { Plugin, MarkdownView, PluginSettingTab, Setting, Notice, Platform, getLanguage, loadMathJax, renderMath, finishRenderMath, setIcon } = require('obsidian');
+const { Plugin, MarkdownView, Menu, Keymap, PluginSettingTab, Setting, Notice, Platform, getLanguage, loadMathJax, renderMath, finishRenderMath, setIcon } = require('obsidian');
 
 /* UI strings. Keep the en and zh key sets identical. */
 const STRINGS = {
@@ -75,9 +75,15 @@ const STRINGS = {
     collapseRow: 'Collapse',
     foldAll: 'Collapse all headings',
     unfoldAll: 'Expand all headings',
-    pinPanel: 'Pin the outline: it stays open while you edit',
-    unpinPanel: 'Unpin the outline',
     commandPin: 'Pin or unpin the outline',
+    commandDocked: 'Toggle keeping the full outline open',
+    panelMode: 'How the outline shows',
+    modeNormal: 'Normal',
+    modeNormalDesc: 'closes when you move away',
+    modePinned: 'Pinned',
+    modePinnedDesc: 'floats over the note, stays open while you edit',
+    modeDocked: 'Always open',
+    modeDockedDesc: 'beside the note, which makes room for it',
     writingHeading: 'Writing (gogoga theme)',
     writingDesc: 'These switch on effects built into the gogoga theme and do nothing under other themes. Each also has a command you can bind to a hotkey.',
     commandToggleFocus: 'Toggle focus mode',
@@ -151,9 +157,15 @@ const STRINGS = {
     collapseRow: '收起',
     foldAll: '折叠全部标题',
     unfoldAll: '展开全部标题',
-    pinPanel: '固定大纲：编辑正文时也不收起',
-    unpinPanel: '取消固定',
     commandPin: '固定 / 取消固定大纲',
+    commandDocked: '切换完整大纲常驻展开',
+    panelMode: '大纲显示方式',
+    modeNormal: '普通',
+    modeNormalDesc: '鼠标移开就收起',
+    modePinned: '固定',
+    modePinnedDesc: '浮在正文上，编辑时也不收起',
+    modeDocked: '常驻',
+    modeDockedDesc: '贴在笔记边上，正文让出位置',
     writingHeading: '写作辅助（gogoga 主题）',
     writingDesc: '这两项打开的是 gogoga 主题自带的效果，换成别的主题不起作用。每项都有对应的命令，可以在「快捷键」里绑定。',
     commandToggleFocus: '切换聚焦模式',
@@ -287,10 +299,73 @@ function matchRanges(text, terms) {
 }
 
 /** 按 ranges 把文字放进 el，匹配的那几段包上 <mark> */
-function fillMarked(el, text, ranges) {
-  el.empty();
+/*
+ * 标题里的链接（#11）：[[笔记]]、[[笔记|别名]]、[[笔记#小节]]、[文字](地址) 在大纲里显示成链接文字（不带方括号），
+ * 点链接文字打开链接，点这一行别处照旧跳到标题。标题的匹配、宽度、导轨提示都按显示出来的文字算
+ */
+const LINK_RE = /!?\[\[([^\]|]*?)(?:\|([^\]]*))?\]\]|!?\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+const partsCache = new Map();
+const HOVER_SOURCE = 'gogoga-outline';
+
+function wikiDisplay(target) {
+  return target
+    .split('#')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .join(' > ');
+}
+
+/** 标题拆成几段：普通文字、链接（link.href 是打开用的地址，external：网址） */
+function headingParts(raw) {
+  const hit = partsCache.get(raw);
+  if (hit) return hit;
+  const parts = [];
   let last = 0;
-  for (const [a, b] of ranges) {
+  if (raw.includes('[')) {
+    for (const m of raw.matchAll(LINK_RE)) {
+      let text;
+      let href;
+      let external = false;
+      if (m[3] === undefined) {
+        href = m[1].trim();
+        text = m[2] !== undefined && m[2].trim() ? m[2] : wikiDisplay(href);
+      } else {
+        href = m[4];
+        external = /^[a-z][a-z0-9+.-]*:/i.test(href);
+        if (!external) {
+          try {
+            href = decodeURI(href);
+          } catch (e) {
+            /* 地址里有不成对的 %：原样用 */
+          }
+        }
+        text = m[3] || href;
+      }
+      if (!href) continue;
+      if (m.index > last) parts.push({ text: raw.slice(last, m.index) });
+      parts.push({ text: text || href, link: { href, external } });
+      last = m.index + m[0].length;
+    }
+  }
+  if (last < raw.length) parts.push({ text: raw.slice(last) });
+  if (partsCache.size > 2000) partsCache.clear();
+  partsCache.set(raw, parts);
+  return parts;
+}
+
+/** 大纲里显示的标题文字（链接只留文字） */
+function headingText(raw) {
+  const parts = headingParts(raw);
+  return parts.length === 1 && !parts[0].link ? parts[0].text : parts.map((p) => p.text).join('');
+}
+
+/** text 在整段标题里从 offset 开始：把落在里面的搜索匹配包成 <mark> */
+function appendMarked(el, text, offset, ranges) {
+  let last = 0;
+  for (const [a0, b0] of ranges) {
+    const a = Math.max(a0 - offset, last);
+    const b = Math.min(b0 - offset, text.length);
+    if (b <= a) continue;
     if (a > last) el.appendText(text.slice(last, a));
     el.createEl('mark', { cls: 'gg-outline-hit', text: text.slice(a, b) });
     last = b;
@@ -298,10 +373,9 @@ function fillMarked(el, text, ranges) {
   if (last < text.length) el.appendText(text.slice(last));
 }
 
-function fillHeading(el, text) {
-  el.empty();
+function appendMath(el, text) {
   if (!text.includes('$') || typeof renderMath !== 'function') {
-    el.setText(text);
+    el.appendText(text);
     return false;
   }
   let last = 0;
@@ -317,6 +391,24 @@ function fillHeading(el, text) {
     last = m.index + m[0].length;
   }
   if (last < text.length) el.appendText(text.slice(last));
+  return math;
+}
+
+/** 填标题：链接成 <a class="gg-outline-link">；ranges：搜索匹配（这时不渲染公式，和以前一样）。返回有没有公式 */
+function fillHeading(el, raw, ranges) {
+  el.empty();
+  let math = false;
+  let pos = 0;
+  for (const p of headingParts(raw)) {
+    let host = el;
+    if (p.link) {
+      host = el.createEl('a', { cls: 'gg-outline-link', attr: { 'data-href': p.link.href } });
+      if (p.link.external) host.addClass('is-external');
+    }
+    if (ranges) appendMarked(host, p.text, pos, ranges);
+    else if (appendMath(host, p.text)) math = true;
+    pos += p.text.length;
+  }
   return math;
 }
 
@@ -440,7 +532,7 @@ class Rail {
     this.layoutRaf = 0;
     this.searchRaf = 0;
     this.onOutside = (e) => {
-      if (!this.expanded || this.docked() || this.fixed) return;
+      if (!this.expanded || this.docked() || this.fixed || this.menuOpen) return;
       if (this.el.contains(e.target)) return;
       if (!this.mobile && !this.pinned) return;
       this.collapse();
@@ -477,11 +569,12 @@ class Rail {
     });
     // 固定按钮（#10）：固定后点正文、打字、鼠标移开都不收，面板照样浮在正文上（不像常驻那样让正文让位）
     this.fixed = false;
+    this.hoverPopover = null;
     this.pinBtn = this.searchEl.createEl('button', { cls: 'gg-outline-pin', attr: { type: 'button' } });
     this.pinBtn.addEventListener('mousedown', (e) => e.preventDefault());
     this.pinBtn.addEventListener('click', (e) => {
       e.preventDefault();
-      this.setFixed(!this.fixed, true);
+      this.openModeMenu();
     });
     this.updatePinBtn();
     this.panelListEl = this.panelEl.createDiv({ cls: 'gg-outline-panel-list' });
@@ -707,7 +800,7 @@ class Rail {
         fonts.set(h.level, font);
       }
       ctx.font = font.css;
-      const text = ctx.measureText(h.heading).width;
+      const text = ctx.measureText(headingText(h.heading)).width;
       const pad = 8 + Number(row.dataset.level || 0) * INDENT_STEP;
       const extra = (folding ? 14 : 0) + (tags ? font.size * 0.84 * 2 + 6 : 0);
       widest = Math.max(widest, pad + extra + text + 8);
@@ -904,7 +997,7 @@ class Rail {
       // Not aria-label: Obsidian's tooltip system triggers off that
       // attribute, and a tooltip on every dash fights the preview card.
       // A visually hidden child names the button just as well.
-      item.createSpan({ cls: 'gg-outline-label', text: h.heading });
+      item.createSpan({ cls: 'gg-outline-label', text: headingText(h.heading) });
     });
     const prev = this.activeIndex;
     this.activeIndex = -2;
@@ -1027,8 +1120,10 @@ class Rail {
         e.preventDefault();
         // 刚拖完松手时浏览器补发的 click，不算点标题
         if (Date.now() - this.dragEndAt < 300) return;
+        if (this.clickLink(e)) return;
         this.jumpTo(i);
       });
+      this.wireLinks(row);
       row.addEventListener('mouseenter', () => {
         if (!this.drag) this.setFocusRow(i, false, false, true);
       });
@@ -1072,6 +1167,41 @@ class Rail {
   }
 
   /** 只在电脑上用鼠标拖；搜索结果里不拖。按下后挪动超过几像素才算拖，不然还是点击跳转 */
+  /** 点的是标题里的链接（#11）：打开链接，不跳标题。Ctrl/Cmd 点、中键点在新标签页打开 */
+  clickLink(e, newTab) {
+    const a = e.target instanceof Element ? e.target.closest('.gg-outline-link') : null;
+    if (!a) return false;
+    e.preventDefault();
+    e.stopPropagation();
+    const href = a.dataset.href;
+    if (a.hasClass('is-external')) {
+      window.open(href, '_blank');
+      return true;
+    }
+    const src = this.view.file ? this.view.file.path : '';
+    this.view.app.workspace.openLinkText(href, src, newTab ? 'tab' : Keymap.isModEvent(e));
+    return true;
+  }
+
+  /** 行里链接的中键点击、按住 Ctrl/Cmd 悬停预览（和正文里的链接一样） */
+  wireLinks(row) {
+    row.addEventListener('auxclick', (e) => {
+      if (e.button === 1) this.clickLink(e, true);
+    });
+    row.addEventListener('mouseover', (e) => {
+      const a = e.target instanceof Element ? e.target.closest('.gg-outline-link') : null;
+      if (!a || a.hasClass('is-external') || a.contains(e.relatedTarget)) return;
+      this.view.app.workspace.trigger('hover-link', {
+        event: e,
+        source: HOVER_SOURCE,
+        hoverParent: this,
+        targetEl: a,
+        linktext: a.dataset.href,
+        sourcePath: this.view.file ? this.view.file.path : '',
+      });
+    });
+  }
+
   onRowDown(e, i) {
     if (e.button !== 0 || e.pointerType !== 'mouse' || this.mobile || this.query || this.drag) return;
     // 上一次挪动还没反映到标题缓存里：行号是旧的，这时候再挪会挪错地方
@@ -1575,17 +1705,79 @@ class Rail {
     this.updatePinBtn();
   }
 
+  /** 普通 / 固定 / 常驻（#12） */
+  panelMode() {
+    return this.docked() ? 'docked' : this.fixed ? 'pinned' : 'normal';
+  }
+
+  /** 面板顶上的按钮：图标是现在的显示方式，点开菜单挑三种之一 */
   updatePinBtn() {
     const b = this.pinBtn;
     if (!b) return;
-    b.toggle(!this.docked());
-    b.toggleClass('is-active', !!this.fixed);
-    const state = this.fixed ? 'on' : 'off';
-    if (b.dataset.state === state) return;
-    b.dataset.state = state;
-    setIcon(b, this.fixed ? 'pin-off' : 'pin');
-    b.setAttr('aria-label', t(this.fixed ? 'unpinPanel' : 'pinPanel'));
-    b.setAttr('aria-pressed', String(!!this.fixed));
+    const mode = this.panelMode();
+    b.toggleClass('is-active', mode !== 'normal');
+    const icon = mode === 'docked' ? (this.plugin.settings.side === 'left' ? 'panel-left' : 'panel-right') : 'pin';
+    const label = t('panelMode') + ': ' + t(mode === 'docked' ? 'modeDocked' : mode === 'pinned' ? 'modePinned' : 'modeNormal');
+    if (b.dataset.icon !== icon) {
+      b.dataset.icon = icon;
+      setIcon(b, icon);
+    }
+    b.dataset.state = mode;
+    b.setAttr('aria-label', label);
+    b.setAttr('aria-haspopup', 'menu');
+  }
+
+  openModeMenu() {
+    const mode = this.panelMode();
+    const menu = new Menu();
+    const items = [
+      ['normal', 'modeNormal', 'modeNormalDesc', 'pin-off'],
+      ['pinned', 'modePinned', 'modePinnedDesc', 'pin'],
+    ];
+    // 手机上没有常驻（屏幕太窄）
+    if (!phoneDevice()) items.push(['docked', 'modeDocked', 'modeDockedDesc', this.plugin.settings.side === 'left' ? 'panel-left' : 'panel-right']);
+    for (const [m, name, desc, icon] of items) {
+      menu.addItem((item) => {
+        item.setTitle(t(name) + ' — ' + t(desc)).setIcon(icon).setChecked(m === mode);
+        if (item.dom) item.dom.addClass('gg-outline-mode-' + m);
+        item.onClick(() => this.setPanelMode(m));
+      });
+    }
+    // 菜单开着时鼠标在菜单上（面板外面），别当成离开把面板收了
+    this.menuOpen = true;
+    this.cancelClose();
+    // 关菜单的那次 Esc 也会传到面板的按键处理：等这一轮事件过完再算菜单关了
+    menu.onHide(() =>
+      window.setTimeout(() => {
+        this.menuOpen = false;
+        if (this.expanded && !this.pinned && !this.panelEl.matches(':hover')) this.onLeave(false);
+      }, 0)
+    );
+    const r = this.pinBtn.getBoundingClientRect();
+    const left = this.plugin.settings.side === 'left';
+    menu.showAtPosition({ x: left ? r.left : r.right, y: r.bottom + 4, left: !left }, this.pinBtn.doc || document);
+    this.modeMenu = menu;
+  }
+
+  /** 切显示方式。常驻是全局设置（所有窗格一起变，设置页的开关也是它）；固定只管这个窗格 */
+  async setPanelMode(mode) {
+    const s = this.plugin.settings;
+    if (mode === 'docked') {
+      if (!s.panelDocked) {
+        s.panelDocked = true;
+        await this.plugin.saveSettings();
+      }
+      return;
+    }
+    if (s.panelDocked) {
+      s.panelDocked = false;
+      await this.plugin.saveSettings();
+      // 退出常驻时面板收起了：鼠标刚在面板上点的菜单，重新打开，移开再收
+      if (mode === 'normal' && !this.expanded) this.expand(false);
+    }
+    this.setFixed(mode === 'pinned', true);
+    // 选了「普通」时鼠标在菜单上、不在面板上：照离开面板处理，过一会收起
+    if (mode === 'normal' && this.expanded && !this.panelEl.matches(':hover') && !this.listEl.matches(':hover')) this.onLeave(false);
   }
 
   /** Re-arm on every real move, so scrubbing the wave never expands —
@@ -1627,8 +1819,8 @@ class Rail {
       half cancels it, which is what lets you cross the gap between the
       dashes and the panel without it snapping shut. */
   onLeave(fromRail) {
-    // 拖标题时鼠标出了面板也不收起
-    if (this.drag) return;
+    // 拖标题时鼠标出了面板也不收起；显示方式菜单开着（鼠标在菜单上）也不收
+    if (this.drag || this.menuOpen) return;
     this.cancelDwell();
     if (fromRail) this.resetWave();
     // #5：常驻、命令打开、固定的面板不会收起，鼠标停过的那行底色会一直留着。
@@ -1714,7 +1906,7 @@ class Rail {
      panel; the arrows stay on the panel so they only fire once it has
      focus, i.e. never while the user is typing in the editor. */
   handleDocKey(e) {
-    if (e.key !== 'Escape' || !this.expanded) return;
+    if (e.key !== 'Escape' || !this.expanded || this.menuOpen) return;
     // 固定着（#10）：Esc 留给编辑器（Vim、自动补全）；键盘在面板里时清搜索、把焦点还给正文，不收
     if (this.fixed) {
       if (!this.panelEl.contains(document.activeElement)) return;
@@ -1827,7 +2019,7 @@ class Rail {
     const hits = new Map();
     const keep = new Set();
     this.headings.forEach((h, i) => {
-      const r = matchRanges(h.heading, terms);
+      const r = matchRanges(headingText(h.heading), terms);
       if (!r) return;
       hits.set(i, r);
       for (let p = i; p >= 0 && !keep.has(p); p = cache.parent[p]) keep.add(p);
@@ -1847,7 +2039,7 @@ class Rail {
           const was = c.marked;
           if (hit) {
             c.label.empty();
-            fillMarked(c.label, h.heading, hit);
+            fillHeading(c.label, h.heading, hit);
             c.marked = true;
           } else if (was) {
             c.label.empty();
@@ -1895,8 +2087,10 @@ class Rail {
       row.addEventListener('mousedown', (e) => e.preventDefault());
       row.addEventListener('click', (e) => {
         e.preventDefault();
+        if (this.clickLink(e)) return;
         this.jumpTo(i);
       });
+      this.wireLinks(row);
       row.addEventListener('mouseenter', () => {
         const k = this.matchList.indexOf(i);
         if (k >= 0) this.setResultFocus(k);
@@ -2436,6 +2630,8 @@ module.exports = class GogogaOutline extends Plugin {
     }
 
     this.addSettingTab(new GogogaOutlineSettings(this.app, this));
+    // 大纲里标题链接的悬停预览（#11），和正文一样按住 Ctrl/Cmd 才出（「页面预览」设置里能改）
+    this.registerHoverLinkSource(HOVER_SOURCE, { display: 'gogoga Outline', defaultMod: true });
 
     // #4：光标移动转给对应窗格的导轨（大纲当前标题跟着光标）
     if (EditorView && EditorView.updateListener) {
@@ -2468,6 +2664,20 @@ module.exports = class GogogaOutline extends Plugin {
         const rail = this.activeRail();
         if (!rail || rail.docked() || rail.headings.length < this.settings.minHeadings) return false;
         if (!checking) rail.setFixed(!rail.fixed);
+        return true;
+      },
+    });
+
+    // #12：常驻是设置里的开关，给它一个命令好绑快捷键
+    this.addCommand({
+      id: 'toggle-docked-outline',
+      name: t('commandDocked'),
+      checkCallback: (checking) => {
+        if (phoneDevice()) return false;
+        if (!checking) {
+          this.settings.panelDocked = !this.settings.panelDocked;
+          this.saveSettings();
+        }
         return true;
       },
     });

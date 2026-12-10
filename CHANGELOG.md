@@ -4,6 +4,13 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-10
+
+### Added
+- Links in headings (#11): a heading such as `## See [[Other note]]` shows as "See Other note" in the outline instead of the raw `[[…]]`, with the link in link color. Aliases, `[[note#section]]` and `[text](url)` links show their text too. Click the link text to open it (Ctrl/Cmd-click or middle-click for a new tab, hold Ctrl/Cmd to preview it); click elsewhere on the row to jump to the heading. Search, the rail and the panel width go by the text as shown.
+- How the outline shows (#12): the pin button at the top of the panel now opens a menu to switch between Normal, Pinned and Always open (the same as "Keep the full outline open"). The button is there while always open too, so you can leave it without going to the settings. Its icon shows the current mode.
+- Command "Toggle keeping the full outline open", so it can have a hotkey.
+
 ## [0.15.1] - 2026-12-10
 
 ### Fixed
@@ -179,7 +186,8 @@ First public release.
 - Rest the pointer on the rail to unfold the whole outline; a command opens it pinned with keyboard navigation.
 - Accurate jumps in both reading and editing mode, with one rail per pane.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.1...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.0...HEAD
+[0.16.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.1...0.16.0
 [0.15.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.0...0.15.1
 [0.15.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.1...0.15.0
 [0.14.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.0...0.14.1

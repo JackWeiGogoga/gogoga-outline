@@ -4,6 +4,13 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-10
+
+### 新增
+- 标题里的链接（#11）：`## 参见 [[另一篇笔记]]` 这样的标题，大纲里显示成「参见 另一篇笔记」，不再是原样的 `[[…]]`，链接部分用链接颜色。别名、`[[笔记#小节]]`、`[文字](网址)` 也都只显示文字。点链接文字打开链接（Ctrl/Cmd 点或中键点在新标签页打开，按住 Ctrl/Cmd 悬停可预览），点这一行别处跳到标题。搜索、导轨、面板宽度都按显示出来的文字算。
+- 大纲显示方式（#12）：面板顶上的图钉按钮点开是一个菜单，在「普通」「固定」「常驻」（即「完整大纲常驻展开」）之间切换。常驻时也有这个按钮，不用去设置里关。按钮图标显示当前的方式。
+- 新命令「切换完整大纲常驻展开」，可以绑快捷键。
+
 ## [0.15.1] - 2026-12-10
 
 ### 修复
@@ -179,7 +186,8 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 - 鼠标在导轨上停一下就展开全局大纲；命令可以固定打开大纲，并用键盘上下选择。
 - 阅读模式和编辑模式都能准确跳转，分屏时每个窗格各有一条导轨。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.1...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.0...HEAD
+[0.16.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.1...0.16.0
 [0.15.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.0...0.15.1
 [0.15.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.1...0.15.0
 [0.14.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.0...0.14.1
