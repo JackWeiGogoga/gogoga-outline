@@ -39,8 +39,9 @@ const STRINGS = {
     showPreviewDesc: 'Show the heading and opening lines of the section under the crest.',
     globalOutlineHeading: 'Global outline',
     expandModeName: 'Open mode',
-    expandModeDesc: 'Rest the pointer on the rail to open the outline, or open it only with the hotkey.',
+    expandModeDesc: 'Rest the pointer on the rail to open the outline; or hide the rail and rest the pointer anywhere along that edge of the note; or open it only with the hotkey. Phones and tablets have no hover and keep the rail.',
     expandModeDwell: 'Open on rest',
+    expandModeEdge: 'Rest on the edge, no rail',
     expandModeHotkey: 'Hotkey only',
     dwellDelayName: 'Rest delay',
     dwellDelayDesc: 'How long the pointer must stay still before the outline opens, in milliseconds.',
@@ -74,6 +75,9 @@ const STRINGS = {
     collapseRow: 'Collapse',
     foldAll: 'Collapse all headings',
     unfoldAll: 'Expand all headings',
+    pinPanel: 'Pin the outline: it stays open while you edit',
+    unpinPanel: 'Unpin the outline',
+    commandPin: 'Pin or unpin the outline',
     writingHeading: 'Writing (gogoga theme)',
     writingDesc: 'These switch on effects built into the gogoga theme and do nothing under other themes. Each also has a command you can bind to a hotkey.',
     commandToggleFocus: 'Toggle focus mode',
@@ -111,8 +115,9 @@ const STRINGS = {
     showPreviewDesc: '波峰所在的章节显示标题和开头内容',
     globalOutlineHeading: '全局大纲',
     expandModeName: '展开方式',
-    expandModeDesc: '鼠标在导轨上停住即可展开；也可以只保留快捷键',
+    expandModeDesc: '鼠标在导轨上停住即可展开；也可以不要导轨，鼠标在笔记那一侧的边缘任意位置停住就展开；或者只用快捷键。手机、平板没有鼠标悬停，仍显示导轨',
     expandModeDwell: '停留展开',
+    expandModeEdge: '停在边缘展开（不显示导轨）',
     expandModeHotkey: '仅快捷键',
     dwellDelayName: '停留延迟',
     dwellDelayDesc: '鼠标静止多久后展开（毫秒）',
@@ -146,6 +151,9 @@ const STRINGS = {
     collapseRow: '收起',
     foldAll: '折叠全部标题',
     unfoldAll: '展开全部标题',
+    pinPanel: '固定大纲：编辑正文时也不收起',
+    unpinPanel: '取消固定',
+    commandPin: '固定 / 取消固定大纲',
     writingHeading: '写作辅助（gogoga 主题）',
     writingDesc: '这两项打开的是 gogoga 主题自带的效果，换成别的主题不起作用。每项都有对应的命令，可以在「快捷键」里绑定。',
     commandToggleFocus: '切换聚焦模式',
@@ -201,7 +209,7 @@ const DEFAULTS = {
   minHeadings: 2,
   showPreview: true,
   previewChars: 140,
-  expandMode: 'dwell', // 'dwell' | 'hotkey'
+  expandMode: 'dwell', // 'dwell' | 'edge' | 'hotkey'
   dwellDelay: 800,
   panelWidth: 240,
   panelAutoWidth: false, // #3：宽度随标题长度，panelWidth 当上限
@@ -240,6 +248,7 @@ const RAIL_GAP = 4;
 /* Expansion */
 const DWELL_TOL = 6;     // px of drift that still counts as holding still
 const CLOSE_GRACE = 180; // ms of slack for crossing the rail/panel gap
+const EDGE_ZONE = 16;    // 「停在边缘展开」：离笔记边缘多少 px 以内算停在边缘（#10）
 const LONG_PRESS = 300;  // 触屏：按住导轨这么久进入拖动
 const PRESS_SLOP = 10;   // 按住期间手指挪出这么远就算在滑正文，不进拖动
 const TOUCH_MOUSE = 800; // 手指抬起后浏览器补发的 mouse 事件、click 在这段时间里不理
@@ -431,7 +440,7 @@ class Rail {
     this.layoutRaf = 0;
     this.searchRaf = 0;
     this.onOutside = (e) => {
-      if (!this.expanded || this.docked()) return;
+      if (!this.expanded || this.docked() || this.fixed) return;
       if (this.el.contains(e.target)) return;
       if (!this.mobile && !this.pinned) return;
       this.collapse();
@@ -466,18 +475,40 @@ class Rail {
       if (this.foldBtn.dataset.action === 'unfold') this.unfoldAll();
       else this.foldAll();
     });
+    // 固定按钮（#10）：固定后点正文、打字、鼠标移开都不收，面板照样浮在正文上（不像常驻那样让正文让位）
+    this.fixed = false;
+    this.pinBtn = this.searchEl.createEl('button', { cls: 'gg-outline-pin', attr: { type: 'button' } });
+    this.pinBtn.addEventListener('mousedown', (e) => e.preventDefault());
+    this.pinBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.setFixed(!this.fixed, true);
+    });
+    this.updatePinBtn();
     this.panelListEl = this.panelEl.createDiv({ cls: 'gg-outline-panel-list' });
     // 常驻时面板朝正文那边的竖边能拖，像 Obsidian 分屏中间的分隔条（群友建议）；松手记进设置的「面板宽度」，双击恢复默认
     this.resizeEl = this.el.createDiv({ cls: 'gg-outline-resizer', attr: { 'aria-label': t('resizeTip') } });
     this.resizeEl.addEventListener('pointerdown', (e) => this.startResize(e));
     // 「平时隐藏导轨」：鼠标离笔记那一侧的边缘 56px 以内时浮出来
     this.onEdgeNear = (e) => {
-      if (!this.el.hasClass('gg-outline-autohide')) return;
       const r = this.view.contentEl.getBoundingClientRect();
-      const d = this.plugin.settings.side === 'left' ? e.clientX - r.left : r.right - e.clientX;
+      const left = this.plugin.settings.side === 'left';
+      const d = left ? e.clientX - r.left : r.right - e.clientX;
+      if (this.edgeMode()) {
+        // 展开后边缘一直算到面板边上：从边缘挪进面板，中间那点空隙不算离开
+        let zone = EDGE_ZONE;
+        if (this.expanded) {
+          const b = this.panelEl.getBoundingClientRect();
+          zone = Math.max(zone, (left ? b.left - r.left : r.right - b.right) + 2);
+        }
+        this.onEdgeMove(e, d >= 0 && d <= zone);
+      }
+      if (!this.el.hasClass('gg-outline-autohide')) return;
       this.el.toggleClass('gg-outline-near', d >= 0 && d <= 56);
     };
-    this.onEdgeLeave = () => this.el.removeClass('gg-outline-near');
+    this.onEdgeLeave = () => {
+      this.el.removeClass('gg-outline-near');
+      if (this.edgeMode()) this.onEdgeMove(null, false);
+    };
     view.contentEl.addEventListener('mousemove', this.onEdgeNear);
     view.contentEl.addEventListener('mouseleave', this.onEdgeLeave);
     this.resizeEl.addEventListener('dblclick', (e) => {
@@ -708,6 +739,11 @@ class Rail {
     // 短横长度、平时隐藏导轨（群友：导轨有点碍眼）；手机、平板没有悬停，不隐藏
     this.el.style.setProperty('--gg-tick-w', this.tickWidth() + 'px');
     this.el.toggleClass('gg-outline-autohide', !!this.plugin.settings.railAutoHide && !this.mobile);
+    // #10「停在边缘展开」：不显示导轨
+    this.el.toggleClass('gg-outline-edge', this.edgeMode());
+    // 常驻时本来就不收，用不着固定
+    if (this.docked()) this.fixed = false;
+    this.updatePinBtn();
     this.el.toggleClass('gg-outline-wrap', !!this.plugin.settings.panelWrap);
     // #2：按标题样式显示（默认关）
     this.el.toggleClass('gg-outline-hstyle', !!this.plugin.settings.panelHeadingStyle);
@@ -742,7 +778,7 @@ class Rail {
     const sameFile = this.shownFile === file;
     // 换了一篇笔记：上一篇的搜索不带过来；没常驻时面板也收起
     if (this.shownFile !== undefined && this.shownFile !== file) {
-      if (this.docked()) this.clearSearch();
+      if (this.docked() || this.fixed) this.clearSearch();
       else this.collapse();
       this.cursorLine = null;
       this.jumpedIndex = null;
@@ -810,6 +846,11 @@ class Rail {
     this.attachScroll();
     this.syncActive();
     this.dock();
+    // 固定着：标题不够数时收了，换到够数的笔记再打开
+    if (this.fixed && !this.expanded && !this.docked()) {
+      this.expand(false);
+      this.pinned = true;
+    }
     // 笔记改了、标题重建了：有搜索词就按新标题再搜一遍
     if (this.query) this.runSearch();
   }
@@ -1176,7 +1217,7 @@ class Rail {
     // 跳过去以后看的是那个标题，不是原来光标那里（光标还在屏幕上也不认）
     this.cursorLine = null;
     this.jumpedIndex = index;
-    if (this.docked() && this.expanded) {
+    if ((this.docked() || this.fixed) && this.expanded) {
       for (let i = index; i !== undefined && i >= 0; i = this.parentOf.get(i)) this.manualClosed.delete(i);
       this.anchorRow(index, 1500);
       this.scrollTo(index);
@@ -1426,10 +1467,13 @@ class Rail {
     }
   }
 
-  collapse() {
+  /** force：固定着也收（取消固定的命令） */
+  collapse(force) {
     this.cancelDwell();
     this.cancelClose();
     if (!this.expanded) return;
+    // 固定着（#10）：标题够数时不收；标题不够了照收，固定状态留着，换回够数的笔记再打开
+    if (this.fixed && !force && this.headings.length >= this.plugin.settings.minHeadings) return;
     // 常驻展开：标题够数时不收（命令、Esc、点标题、移开鼠标都不收）
     if (this.docked() && this.headings.length >= this.plugin.settings.minHeadings) return;
     this.expanded = false;
@@ -1469,15 +1513,82 @@ class Rail {
       this.panelEl.focus();
       return;
     }
+    if (this.fixed) {
+      this.setFixed(false);
+      return;
+    }
     if (this.expanded && this.pinned) this.collapse();
     else this.expand(true);
+  }
+
+  edgeMode() {
+    return this.plugin.settings.expandMode === 'edge' && !this.mobile && !this.docked();
+  }
+
+  /** 「停在边缘展开」（#10）：鼠标在边缘那一窄条里停住就展开；展开后离开这一窄条、又没进面板，和离开导轨一样收起 */
+  onEdgeMove(e, inside) {
+    const was = this.inEdge;
+    this.inEdge = inside;
+    if (inside) {
+      if (!this.expanded) this.trackDwell(e);
+      else this.cancelClose();
+      return;
+    }
+    if (!was) return;
+    this.cancelDwell();
+    if (e && this.panelEl.contains(e.target)) return;
+    if (this.expanded) this.onLeave(true);
+  }
+
+  /** 面板竖直方向以 y 为中心，不出笔记窗格（上下各留 8px） */
+  alignPanelTo(y) {
+    const host = this.view.contentEl.getBoundingClientRect();
+    const box = this.el.getBoundingClientRect();
+    const c0 = box.top + box.height / 2;
+    const h = this.panelEl.offsetHeight;
+    const lo = host.top + 8 + h / 2;
+    const hi = host.bottom - 8 - h / 2;
+    const c = lo > hi ? (host.top + host.bottom) / 2 : Math.max(lo, Math.min(hi, y));
+    this.panelShift = Math.round(c - c0);
+    this.panelEl.style.setProperty('--gg-panel-shift', this.panelShift + 'px');
+  }
+
+  /** 固定 / 取消固定（#10）。fromButton：点的是面板里的按钮，鼠标还在面板上，取消后不马上收，移开再收 */
+  setFixed(on, fromButton) {
+    if (this.docked()) return;
+    if (on) {
+      if (this.headings.length < this.plugin.settings.minHeadings) return;
+      if (!this.expanded) this.expand(false);
+      this.fixed = true;
+      this.pinned = true;
+      this.cancelClose();
+    } else {
+      this.fixed = false;
+      if (fromButton) this.pinned = false;
+      else this.collapse(true);
+    }
+    this.updatePinBtn();
+  }
+
+  updatePinBtn() {
+    const b = this.pinBtn;
+    if (!b) return;
+    b.toggle(!this.docked());
+    b.toggleClass('is-active', !!this.fixed);
+    const state = this.fixed ? 'on' : 'off';
+    if (b.dataset.state === state) return;
+    b.dataset.state = state;
+    setIcon(b, this.fixed ? 'pin-off' : 'pin');
+    b.setAttr('aria-label', t(this.fixed ? 'unpinPanel' : 'pinPanel'));
+    b.setAttr('aria-pressed', String(!!this.fixed));
   }
 
   /** Re-arm on every real move, so scrubbing the wave never expands —
       only actually coming to rest does. */
   trackDwell(e) {
     if (this.expanded) return;
-    if (this.plugin.settings.expandMode !== 'dwell') return;
+    const mode = this.plugin.settings.expandMode;
+    if (mode !== 'dwell' && !(mode === 'edge' && this.edgeMode())) return;
     const a = this.dwellAnchor;
     if (
       a &&
@@ -1488,10 +1599,12 @@ class Rail {
     }
     this.dwellAnchor = { x: e.clientX, y: e.clientY };
     window.clearTimeout(this.dwellTimer);
-    this.dwellTimer = window.setTimeout(
-      () => this.expand(false),
-      this.plugin.settings.dwellDelay
-    );
+    const y = e.clientY;
+    this.dwellTimer = window.setTimeout(() => {
+      this.expand(false);
+      // 停在边缘展开（#10）：鼠标可能停在边缘任意高度，面板对着鼠标打开，往里平移就能进面板
+      if (this.edgeMode() && this.expanded) this.alignPanelTo(y);
+    }, this.plugin.settings.dwellDelay);
   }
 
   cancelDwell() {
@@ -1588,6 +1701,20 @@ class Rail {
      focus, i.e. never while the user is typing in the editor. */
   handleDocKey(e) {
     if (e.key !== 'Escape' || !this.expanded) return;
+    // 固定着（#10）：Esc 留给编辑器（Vim、自动补全）；键盘在面板里时清搜索、把焦点还给正文，不收
+    if (this.fixed) {
+      if (!this.panelEl.contains(document.activeElement)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (this.query) {
+        this.clearSearch();
+        this.searchInput.focus();
+        return;
+      }
+      this.panelEl.blur();
+      if (this.view.editor) this.view.editor.focus();
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
     // 有搜索词：第一次 Esc 只清空搜索
@@ -2321,6 +2448,17 @@ module.exports = class GogogaOutline extends Plugin {
     });
 
     this.addCommand({
+      id: 'pin-outline',
+      name: t('commandPin'),
+      checkCallback: (checking) => {
+        const rail = this.activeRail();
+        if (!rail || rail.docked() || rail.headings.length < this.settings.minHeadings) return false;
+        if (!checking) rail.setFixed(!rail.fixed);
+        return true;
+      },
+    });
+
+    this.addCommand({
       id: 'search-headings',
       name: t('commandSearch'),
       checkCallback: (checking) => {
@@ -2548,6 +2686,7 @@ class GogogaOutlineSettings extends PluginSettingTab {
       .addDropdown((d) =>
         d
           .addOption('dwell', t('expandModeDwell'))
+          .addOption('edge', t('expandModeEdge'))
           .addOption('hotkey', t('expandModeHotkey'))
           .setValue(this.plugin.settings.expandMode)
           .onChange(async (v) => {

@@ -4,6 +4,12 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-10
+
+### 新增
+- 展开方式「停在边缘展开（不显示导轨）」（#10）：导轨不显示，鼠标在笔记那一侧边缘任意高度停住就展开大纲，面板对着鼠标打开。划过边缘不停不会展开。手机、平板仍显示导轨。
+- 固定大纲（#10）：面板顶上搜索框旁边的图钉按钮，固定后点正文、打字、按 Esc、鼠标移开都不收起。面板浮在正文上，不像「完整大纲常驻展开」那样让正文让位；换笔记还固定着；再点按钮、用新命令「固定 / 取消固定大纲」或「展开/收起全局大纲」取消。
+
 ## [0.14.1] - 2026-12-10
 
 ### 修复
@@ -168,7 +174,8 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 - 鼠标在导轨上停一下就展开全局大纲；命令可以固定打开大纲，并用键盘上下选择。
 - 阅读模式和编辑模式都能准确跳转，分屏时每个窗格各有一条导轨。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.1...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.0...HEAD
+[0.15.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.1...0.15.0
 [0.14.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.0...0.14.1
 [0.14.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.1...0.14.0
 [0.13.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.0...0.13.1

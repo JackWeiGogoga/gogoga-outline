@@ -80,9 +80,24 @@ other themes they do nothing.
 Side (`Position`, left/right), minimum heading count before the rail
 appears (`Minimum headings`), whether hovering shows the preview card
 (`Show section preview on hover`), how the panel opens (`Open mode`:
-`Open on rest` vs. `Hotkey only`) and after how long (`Rest delay`), panel
+`Open on rest`, `Rest on the edge, no rail`, or `Hotkey only`) and after how long (`Rest delay`), panel
 width (`Panel width`), and how deep the panel goes (`Panel depth`) — headings below
 the depth cap are left out of the panel but keep their dash on the rail.
+
+`Rest on the edge, no rail` hides the rail: rest the pointer anywhere in a
+narrow strip along that edge of the note (any height) and the outline opens
+right next to the pointer, so moving straight in reaches it. Passing over the
+edge without stopping does nothing. Phones and tablets have no hover and keep
+the rail.
+
+**Pin the outline**: a pin button sits at the top of the panel, right of the
+search box. While pinned, the outline stays open as you click into the note,
+type, press Esc or move the pointer away; it still floats over the note, which
+doesn't make room for it. Clicking a heading jumps as usual, and it stays
+pinned when you switch notes. Click the pin again, or run "Pin or unpin the
+outline" or "Toggle global outline", to unpin. Each pane is pinned on its own,
+and nothing stays pinned after a restart. There is no pin while `Keep the full
+outline open` is on.
 
 A few more panel options, all off by default:
 

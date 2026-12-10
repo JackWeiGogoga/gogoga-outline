@@ -4,6 +4,12 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-10
+
+### Added
+- Open mode "Rest on the edge, no rail" (#10): the rail is hidden, and resting the pointer anywhere along that edge of the note opens the outline, right next to the pointer. Passing over the edge without stopping does nothing. Phones and tablets keep the rail.
+- Pin the outline (#10): a pin button at the top of the panel, next to the search box, keeps the outline open while you click into the note, type, press Esc or move away. It floats over the note rather than making room like "Keep the full outline open", stays pinned when you switch notes, and unpins with the button, the new command "Pin or unpin the outline", or "Toggle global outline".
+
 ## [0.14.1] - 2026-12-10
 
 ### Fixed
@@ -168,7 +174,8 @@ First public release.
 - Rest the pointer on the rail to unfold the whole outline; a command opens it pinned with keyboard navigation.
 - Accurate jumps in both reading and editing mode, with one rail per pane.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.1...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.0...HEAD
+[0.15.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.1...0.15.0
 [0.14.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.0...0.14.1
 [0.14.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.1...0.14.0
 [0.13.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.13.0...0.13.1

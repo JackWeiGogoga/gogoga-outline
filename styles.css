@@ -640,14 +640,18 @@
 
 /* 一键折叠 / 展开全部标题（#8）：搜索框右边的小图标按钮 */
 .gg-outline .gg-outline-fold-all,
+.gg-outline .gg-outline-pin,
 .gg-outline .gg-outline-fold-all:hover,
-.gg-outline .gg-outline-fold-all:focus {
+.gg-outline .gg-outline-pin:hover,
+.gg-outline .gg-outline-fold-all:focus,
+.gg-outline .gg-outline-pin:focus {
   margin: 0;
   padding: 0;
   border: none;
   box-shadow: none;
 }
-.gg-outline .gg-outline-fold-all {
+.gg-outline .gg-outline-fold-all,
+.gg-outline .gg-outline-pin {
   flex: none;
   display: flex;
   align-items: center;
@@ -659,11 +663,13 @@
   color: var(--text-faint);
   cursor: pointer;
 }
-.gg-outline .gg-outline-fold-all:hover {
+.gg-outline .gg-outline-fold-all:hover,
+.gg-outline .gg-outline-pin:hover {
   background: var(--background-modifier-hover);
   color: var(--text-normal);
 }
-.gg-outline .gg-outline-fold-all svg { width: 15px; height: 15px; }
+.gg-outline .gg-outline-fold-all,
+.gg-outline .gg-outline-pin svg { width: 15px; height: 15px; }
 
 /* 当前标题被折叠起来时，替它亮的上级标题：和当前标题一样的强调色 + 底色 */
 .gg-outline .gg-outline-panel .gg-outline-row.is-active-proxy {
@@ -672,3 +678,14 @@
   background-color: var(--nav-item-background-active, var(--background-modifier-hover));
 }
 .gg-outline-hstyle .gg-outline-panel .gg-outline-row.is-active-proxy .gg-outline-row-text { color: var(--text-accent); }
+
+/* #10 固定按钮：固定着时用强调色 */
+.gg-outline .gg-outline-pin.is-active { color: var(--text-accent); }
+.gg-outline .gg-outline-pin.is-active:hover { color: var(--text-accent); }
+
+/* #10「停在边缘展开」：导轨和放大镜都不显示，也不接鼠标（不出悬停预览、短横不起波浪） */
+.gg-outline.gg-outline-edge .gg-outline-list,
+.gg-outline.gg-outline-edge .gg-outline-search-btn {
+  visibility: hidden;
+  pointer-events: none;
+}
