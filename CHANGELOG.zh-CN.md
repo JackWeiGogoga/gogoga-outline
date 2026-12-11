@@ -4,6 +4,11 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-11
+
+### 修复
+- 手机、平板上，给所有按钮强制加底色和阴影的主题（比如 Maple）不再把大纲的每一行变成一张卡片，也不再让当前标题标不出来。大纲的行、导轨和面板上的小按钮都用大纲自己的底色，当前标题重新有底色标出，字也看得清。
+
 ## [0.16.1] - 2026-12-11
 
 ### 修复
@@ -192,6 +197,7 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 - 阅读模式和编辑模式都能准确跳转，分屏时每个窗格各有一条导轨。
 
 [Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.1...HEAD
+[0.16.2]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.1...0.16.2
 [0.16.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.0...0.16.1
 [0.16.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.1...0.16.0
 [0.15.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.0...0.15.1

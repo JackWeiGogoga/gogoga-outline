@@ -4,6 +4,11 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-11
+
+### Fixed
+- On phones and tablets, themes that give every button a forced background and shadow (Maple does) no longer turn each outline row into a card or hide which heading is current. The rows, the rail and the panel's small buttons keep the outline's own backgrounds, so the current heading is marked again and stays readable.
+
 ## [0.16.1] - 2026-12-11
 
 ### Fixed
@@ -192,6 +197,7 @@ First public release.
 - Accurate jumps in both reading and editing mode, with one rail per pane.
 
 [Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.1...HEAD
+[0.16.2]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.1...0.16.2
 [0.16.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.0...0.16.1
 [0.16.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.1...0.16.0
 [0.15.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.0...0.15.1

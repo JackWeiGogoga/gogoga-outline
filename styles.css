@@ -712,3 +712,23 @@
 .gg-outline .gg-outline-link.is-external {
   color: var(--link-external-color, var(--link-color));
 }
+
+/* 主题给手机上所有按钮加的底色、阴影（Maple：.is-mobile button:not(.clickable-icon) { background-color: … !important }）
+   会盖掉大纲自己的底色：每行都成了一张卡片，当前标题的底色也没了（群友反馈：iPhone 上当前标题看不清）。
+   大纲里的按钮一律用自己的底色和阴影：加 !important，选择器比主题那条更具体 */
+.gg-outline .gg-outline-panel button.gg-outline-row,
+.gg-outline .gg-outline-list button.gg-outline-item,
+.gg-outline button.gg-outline-search-btn.gg-outline-search-btn,
+.gg-outline .gg-outline-search button.gg-outline-fold-all,
+.gg-outline .gg-outline-search button.gg-outline-pin {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+.gg-outline .gg-outline-panel button.gg-outline-row.is-focus,
+.gg-outline .gg-outline-search button.gg-outline-fold-all:hover,
+.gg-outline .gg-outline-search button.gg-outline-pin:hover {
+  background-color: var(--background-modifier-hover) !important;
+}
+.gg-outline .gg-outline-panel button.gg-outline-row:is(.is-active, .is-active-proxy) {
+  background-color: var(--nav-item-background-active, var(--background-modifier-hover)) !important;
+}
