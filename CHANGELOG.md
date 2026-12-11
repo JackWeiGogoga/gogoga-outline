@@ -4,6 +4,11 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-11
+
+### Fixed
+- The current heading stays readable in themes whose active-item background is the accent color itself, such as Maple with a custom accent. With "Show headings in their heading style" on, the current row now keeps its heading color and is marked by the background alone; with it off, the row switches to the theme's own active-item text color only when the accent would not stand out against that background. The H1, H2… level tags on that row follow along.
+
 ## [0.16.0] - 2026-12-10
 
 ### Added
@@ -186,7 +191,8 @@ First public release.
 - Rest the pointer on the rail to unfold the whole outline; a command opens it pinned with keyboard navigation.
 - Accurate jumps in both reading and editing mode, with one rail per pane.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.1...HEAD
+[0.16.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.0...0.16.1
 [0.16.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.1...0.16.0
 [0.15.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.0...0.15.1
 [0.15.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.1...0.15.0

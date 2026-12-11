@@ -432,6 +432,31 @@ function plainText(md) {
  * 是不是手机：看设备屏幕的短边，不看窗口。平板分屏后窗口变窄，Obsidian 会把界面切成手机样式（Platform.isPhone 变成 true），
  * 可它还是平板：常驻大纲照样要开着（群友反馈：分屏后点了标题，大纲就收起来了，正文让出的位置却还空着）
  */
+function parseColor(str) {
+  const m = /rgba?\(([^)]+)\)/.exec(str || '');
+  if (!m) return null;
+  const v = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+  return v.length >= 3 ? [v[0], v[1], v[2], v.length > 3 ? v[3] : 1] : null;
+}
+
+function blend(top, under) {
+  const a = top[3];
+  return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)).concat(1);
+}
+
+function contrast(a, b) {
+  const lum = (c) => {
+    const [r, g, bl] = c.slice(0, 3).map((x) => {
+      x /= 255;
+      return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const l1 = lum(a);
+  const l2 = lum(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
 function phoneDevice() {
   if (!Platform.isPhone) return false;
   const s = window.screen;
@@ -686,6 +711,7 @@ class Rail {
       const ready = getComputedStyle(this.el).getPropertyValue('--gg-outline-styled').trim() === '1';
       if (ready || Date.now() - started > 10000) {
         this.el.style.removeProperty('display');
+        this.checkActiveContrast();
         // 样式到之前量的字号不对：再量一次宽度
         if (this.plugin.settings.panelAutoWidth) {
           this.measureWidth();
@@ -828,6 +854,31 @@ class Rail {
     if (shown) this.revealRow(shown, true);
   }
 
+  /**
+   * 当前标题的字色（群友反馈，Maple 主题）：默认用强调色写字，叠在主题给当前项的底色上。
+   * 有的主题当前项底色就是实心强调色（Maple），强调色的字叠上去看不见：对比度不够时改用主题给当前项配的字色
+   */
+  checkActiveContrast() {
+    // 样式早到时 waitForStyles 会在面板建好之前调进来，那时先跳过，apply() 会再算
+    if (!this.panelListEl) return;
+    // 量的是强调色本身：标记先摘掉，不然量到的是换过的字色，下一次又判成够了
+    this.el.removeClass('gg-outline-active-plain');
+    const probe = this.panelListEl.createDiv({ cls: 'gg-outline-row is-active' });
+    probe.style.position = 'absolute';
+    probe.style.visibility = 'hidden';
+    const cs = getComputedStyle(probe);
+    const fg = parseColor(cs.color);
+    let bg = parseColor(cs.backgroundColor);
+    probe.remove();
+    if (!fg || !bg) return;
+    // 半透明底色：叠在面板底色（再不行就是笔记底色）上算
+    const under = [getComputedStyle(this.panelEl).backgroundColor, getComputedStyle(this.view.contentEl).backgroundColor, getComputedStyle(document.body).backgroundColor]
+      .map(parseColor)
+      .find((c) => c && c[3] > 0.95);
+    if (under) bg = blend(bg, under);
+    this.el.toggleClass('gg-outline-active-plain', contrast(fg, bg) < 3);
+  }
+
   apply() {
     const wasDocked = this.el.hasClass('gg-outline-docked');
     this.el.toggleClass('gg-outline-docked', this.docked());
@@ -852,6 +903,7 @@ class Rail {
     this.el.style.setProperty('--gg-outline-font-size', (Number.isFinite(fs) ? Math.max(10, Math.min(20, fs)) : 12.5) + 'px');
     this.el.toggleClass('gg-outline-guides', !!this.plugin.settings.panelGuides);
     this.el.style.setProperty('--gg-panel-width', this.width() + 'px');
+    this.checkActiveContrast();
   }
 
   /** The scrollable element differs between editing and reading mode. */
@@ -2720,6 +2772,12 @@ module.exports = class GogogaOutline extends Plugin {
     this.applyWriting();
     // Popout windows have their own <body>
     this.registerEvent(this.app.workspace.on('window-open', () => this.applyWriting()));
+    // 换主题、明暗模式、改代码片段：当前标题的字色重新判断
+    this.registerEvent(
+      this.app.workspace.on('css-change', () => {
+        for (const rail of this.rails.values()) rail.checkActiveContrast();
+      })
+    );
 
     const sync = () => this.sync();
     this.registerEvent(this.app.workspace.on('layout-change', sync));

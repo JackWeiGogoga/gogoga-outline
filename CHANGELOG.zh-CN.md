@@ -4,6 +4,11 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-11
+
+### 修复
+- 当前项底色本身就是强调色的主题（比如改了强调色的 Maple）里，当前标题的字不再看不见。开着「按标题样式显示」时，当前那行保留标题自己的颜色，只用底色标出；没开时，只有强调色在这种底色上看不清，才改用主题给当前项配的字色。那一行的 H1、H2… 级别标签也跟着变清楚。
+
 ## [0.16.0] - 2026-12-10
 
 ### 新增
@@ -186,7 +191,8 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 - 鼠标在导轨上停一下就展开全局大纲；命令可以固定打开大纲，并用键盘上下选择。
 - 阅读模式和编辑模式都能准确跳转，分屏时每个窗格各有一条导轨。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.1...HEAD
+[0.16.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.0...0.16.1
 [0.16.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.1...0.16.0
 [0.15.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.0...0.15.1
 [0.15.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.14.1...0.15.0

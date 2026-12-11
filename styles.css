@@ -357,8 +357,7 @@
 .gg-outline-hstyle .gg-outline-panel .gg-outline-row[data-h="10"] .gg-outline-row-text { color: var(--extended-h10-color, var(--extended-heading-color, inherit)); font-weight: var(--extended-h10-weight, 500); font-style: var(--extended-h10-style, normal); font-size: calc(1em + (var(--extended-h10-size, 0.9em) - 1em) * 0.3); }
 .gg-outline-hstyle .gg-outline-panel .gg-outline-row[data-h="11"] .gg-outline-row-text { color: var(--extended-h11-color, var(--extended-heading-color, inherit)); font-weight: var(--extended-h11-weight, 500); font-style: var(--extended-h11-style, normal); font-size: calc(1em + (var(--extended-h11-size, 0.9em) - 1em) * 0.3); }
 .gg-outline-hstyle .gg-outline-panel .gg-outline-row[data-h="12"] .gg-outline-row-text { color: var(--extended-h12-color, var(--extended-heading-color, inherit)); font-weight: var(--extended-h12-weight, 500); font-style: var(--extended-h12-style, normal); font-size: calc(1em + (var(--extended-h12-size, 0.9em) - 1em) * 0.3); }
-/* 正在看的那行还是强调色，好找到当前位置 */
-.gg-outline-hstyle .gg-outline-panel .gg-outline-row.is-active .gg-outline-row-text { color: var(--text-accent); }
+/* 按标题样式显示时，正在看的那行保留标题自己的颜色，只靠底色标出来（以前改成强调色：Maple 这类当前项底色就是强调色的主题，字会看不见） */
 
 .gg-outline-row-text mjx-container,
 .gg-outline-preview-title mjx-container { font-size: 0.95em; }
@@ -677,7 +676,17 @@
   font-weight: 500;
   background-color: var(--nav-item-background-active, var(--background-modifier-hover));
 }
-.gg-outline-hstyle .gg-outline-panel .gg-outline-row.is-active-proxy .gg-outline-row-text { color: var(--text-accent); }
+
+/* 主题给当前项的底色和强调色太接近（对比度不够，脚本判断）：字改用主题给当前项配的颜色 */
+.gg-outline.gg-outline-active-plain .gg-outline-panel .gg-outline-row.is-active,
+.gg-outline.gg-outline-active-plain .gg-outline-panel .gg-outline-row.is-active-proxy {
+  color: var(--nav-item-color-active, var(--text-normal));
+}
+/* 级别标签（H1、H2…）本来是最淡的灰，叠在这种底色上看不清：跟着当前项的字色，淡一点 */
+.gg-outline.gg-outline-active-plain .gg-outline-panel .gg-outline-row:is(.is-active, .is-active-proxy) .gg-outline-ltag {
+  color: var(--nav-item-color-active, var(--text-normal));
+  opacity: 0.7;
+}
 
 /* #10 固定按钮：固定着时用强调色 */
 .gg-outline .gg-outline-pin.is-active { color: var(--text-accent); }
