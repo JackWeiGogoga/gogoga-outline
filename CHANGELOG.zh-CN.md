@@ -4,6 +4,11 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-15
+
+### 新增
+- 显示 Auto Headings 的标题编号（#14）：Auto Headings（1.3.3 及以上）设成「只显示」时，它加在标题前面的编号在大纲面板里也显示出来，搜索结果和标题预览里也有，和内置大纲一样。笔记内容不会被改。改了标题或 Auto Headings 的设置，编号跟着变；停用它或改成写入文件，编号就不再额外显示。搜索仍然只搜标题文字。
+
 ## [0.16.2] - 2026-12-11
 
 ### 修复
@@ -196,7 +201,8 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 - 鼠标在导轨上停一下就展开全局大纲；命令可以固定打开大纲，并用键盘上下选择。
 - 阅读模式和编辑模式都能准确跳转，分屏时每个窗格各有一条导轨。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.1...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.0...HEAD
+[0.17.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.2...0.17.0
 [0.16.2]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.1...0.16.2
 [0.16.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.0...0.16.1
 [0.16.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.1...0.16.0

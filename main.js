@@ -412,6 +412,36 @@ function fillHeading(el, raw, ranges) {
   return math;
 }
 
+/**
+ * Auto Headings（auto-headings）1.3.3 起的公开只读接口 v1（#14）：「只显示」模式下的标题编号不写进文件，
+ * 按标题所在源行号查前缀。只认作者公开、带版本号的 .api，不碰它的内部方法；没装、没启用、版本不对都当没有
+ */
+function autoHeadingsApi(app) {
+  try {
+    const plugins = app.plugins;
+    const inst = plugins && typeof plugins.getPlugin === 'function' ? plugins.getPlugin('auto-headings') : null;
+    const api = inst && inst.api;
+    return api && api.version === 1 && typeof api.getHeadingNumbers === 'function' ? api : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/** 标题文字前面放编号（Auto Headings 只显示模式）：放在文字 span 里面最前，空格原样保留；没有编号就去掉 */
+function setNumber(label, num) {
+  let el = label.firstElementChild;
+  if (!el || !el.hasClass('gg-outline-num')) el = null;
+  if (!num) {
+    if (el) el.remove();
+    return;
+  }
+  if (!el) {
+    el = createSpan({ cls: 'gg-outline-num' });
+    label.prepend(el);
+  }
+  if (el.textContent !== num) el.textContent = num;
+}
+
 /** Strip the markdown that would be noise in a short preview. */
 function plainText(md) {
   return md
@@ -525,6 +555,10 @@ class Rail {
     this.view = view;
     this.headings = [];
     this.rows = new Map(); // heading index -> panel row (insertion = doc order)
+    // Auto Headings「只显示」编号（#14）：源行号 -> 前缀，numGen 防慢的旧查询盖掉新结果
+    this.numbers = new Map();
+    this.numGen = 0;
+    this.destroyed = false;
     this.drag = null;        // 正在拖的标题（#6）
     this.dragCleanup = null;
     this.dragEndAt = 0;
@@ -826,7 +860,7 @@ class Rail {
         fonts.set(h.level, font);
       }
       ctx.font = font.css;
-      const text = ctx.measureText(headingText(h.heading)).width;
+      const text = ctx.measureText(this.numFor(i) + headingText(h.heading)).width;
       const pad = 8 + Number(row.dataset.level || 0) * INDENT_STEP;
       const extra = (folding ? 14 : 0) + (tags ? font.size * 0.84 * 2 + 6 : 0);
       widest = Math.max(widest, pad + extra + text + 8);
@@ -913,6 +947,61 @@ class Rail {
       : this.view.contentEl.querySelector('.cm-scroller');
   }
 
+  /* ---------------- Auto Headings 编号（#14） ---------------- */
+
+  /** 第 i 个标题前面显示的编号（带 Auto Headings 设置的间隔），没有就是空字符串 */
+  numFor(i) {
+    const h = this.headings[i];
+    return (h && h.position && this.numbers.get(h.position.start.line)) || '';
+  }
+
+  /** 问 Auto Headings 要这篇笔记的编号；没装或「写入文件」模式拿到空表，旧编号跟着清掉 */
+  async loadNumbers() {
+    const api = this.plugin.bindAutoHeadings();
+    const file = this.view.file;
+    const gen = ++this.numGen;
+    let map = null;
+    if (api && file) {
+      try {
+        map = await api.getHeadingNumbers(file);
+      } catch (e) {
+        map = null;
+      }
+    }
+    if (this.destroyed || gen !== this.numGen || file !== this.view.file) return;
+    const next = new Map();
+    if (map && typeof map.forEach === 'function') {
+      map.forEach((v, k) => {
+        if (typeof k === 'number' && typeof v === 'string' && v) next.set(k, v);
+      });
+    }
+    const same = next.size === this.numbers.size && [...next].every(([k, v]) => this.numbers.get(k) === v);
+    if (same) return;
+    this.numbers = next;
+    this.paintNumbers();
+    this.measureWidth();
+    this.applyWidth();
+  }
+
+  /** 已经建好的导轨、面板、搜索结果行换上当前编号（只改有变化的） */
+  paintNumbers() {
+    this.railIdx.forEach((i, k) => {
+      const item = this.listEl.children[k];
+      const label = item && item.querySelector('.gg-outline-label');
+      const text = this.numFor(i) + headingText(this.headings[i].heading);
+      if (label && label.textContent !== text) label.textContent = text;
+    });
+    for (const [i, row] of this.rows) {
+      const label = row.querySelector('.gg-outline-row-text');
+      if (label) setNumber(label, this.numFor(i));
+    }
+    if (this.resultCache) {
+      this.resultCache.rows.forEach((c, i) => {
+        if (c && c.label) setNumber(c.label, this.numFor(i));
+      });
+    }
+  }
+
   /** 标题结构（文件、视图模式、每个标题的级别和文字）。没变就不用重建导轨和面板 */
   structureKey(file, headings) {
     return (file ? file.path : '') + '\n' + this.view.getMode() + '\n' + headings.map((h) => h.level + ' ' + h.heading).join('\n');
@@ -938,6 +1027,9 @@ class Rail {
     if (!force && key === this.structureSig) {
       // 只是正文改了（标题位置挪了）：换上新位置、对一下当前标题，不重建（手机上每打一个字都重建会卡）
       this.headings = headings;
+      // 标题行号挪了：编号按新行号重新对，再去问一次 Auto Headings
+      this.paintNumbers();
+      this.loadNumbers();
       this.syncActive();
       return;
     }
@@ -970,6 +1062,9 @@ class Rail {
     this.focusIndex = -1;
     this.activeIndex = -1;
 
+    // 换了笔记：上一篇的编号不能套到这篇的行号上
+    if (!sameFile) this.numbers = new Map();
+    this.loadNumbers();
     if (this.headings.length < this.plugin.settings.minHeadings) {
       this.autoWidth = 0;
       this.el.addClass('gg-outline-empty');
@@ -1049,7 +1144,7 @@ class Rail {
       // Not aria-label: Obsidian's tooltip system triggers off that
       // attribute, and a tooltip on every dash fights the preview card.
       // A visually hidden child names the button just as well.
-      item.createSpan({ cls: 'gg-outline-label', text: headingText(h.heading) });
+      item.createSpan({ cls: 'gg-outline-label', text: this.numFor(i) + headingText(h.heading) });
     });
     const prev = this.activeIndex;
     this.activeIndex = -2;
@@ -1159,6 +1254,7 @@ class Rail {
       if (this.plugin.settings.panelLevelTags) row.createSpan({ cls: 'gg-outline-ltag', text: 'H' + h.level });
       const label = row.createSpan({ cls: 'gg-outline-row-text' });
       if (fillHeading(label, h.heading)) math = true;
+      setNumber(label, this.numFor(i));
       row.style.paddingInlineStart = 8 + depth * INDENT_STEP + 'px';
       row.style.setProperty('--gg-depth', String(depth));
       row.style.setProperty(
@@ -2092,10 +2188,12 @@ class Rail {
           if (hit) {
             c.label.empty();
             fillHeading(c.label, h.heading, hit);
+            setNumber(c.label, this.numFor(i));
             c.marked = true;
           } else if (was) {
             c.label.empty();
             fillHeading(c.label, h.heading);
+            setNumber(c.label, this.numFor(i));
             c.marked = false;
           }
         }
@@ -2136,6 +2234,7 @@ class Rail {
       if (this.plugin.settings.panelLevelTags) row.createSpan({ cls: 'gg-outline-ltag', text: 'H' + h.level });
       const label = row.createSpan({ cls: 'gg-outline-row-text' });
       fillHeading(label, h.heading);
+      setNumber(label, this.numFor(i));
       row.addEventListener('mousedown', (e) => e.preventDefault());
       row.addEventListener('click', (e) => {
         e.preventDefault();
@@ -2622,6 +2721,7 @@ class Rail {
     this.previewEl.empty();
     const title = this.previewEl.createDiv({ cls: 'gg-outline-preview-title' });
     if (fillHeading(title, this.headings[index].heading) && typeof finishRenderMath === 'function') finishRenderMath();
+    setNumber(title, this.numFor(index));
     if (!titleOnly) {
       this.previewEl.createDiv({
         cls: 'gg-outline-preview-body',
@@ -2643,6 +2743,8 @@ class Rail {
   }
 
   destroy() {
+    this.destroyed = true;
+    this.numGen++;
     this.cancelDrag();
     if (this.raf) cancelAnimationFrame(this.raf);
     if (this.layoutRaf) cancelAnimationFrame(this.layoutRaf);
@@ -2674,6 +2776,9 @@ module.exports = class GogogaOutline extends Plugin {
     if (this.settings.panelMaxLevel === 6) this.settings.panelMaxLevel = 12;
     if (this.settings.panelOtherDepth === 6) this.settings.panelOtherDepth = 12;
     this.rails = new Map();
+    // Auto Headings 公开接口（#14）：当前订阅的接口和取消订阅函数
+    this.ahApi = null;
+    this.ahOff = null;
     // Headings with $formulas$ render them; MathJax loads once for the app
     if (typeof loadMathJax === 'function') {
       loadMathJax().then(() => {
@@ -2790,6 +2895,10 @@ module.exports = class GogogaOutline extends Plugin {
       })
     );
     this.app.workspace.onLayoutReady(sync);
+    // Auto Headings 可能比这里晚加载：布局好了以后再问一遍编号
+    this.app.workspace.onLayoutReady(() => {
+      for (const rail of this.rails.values()) rail.loadNumbers();
+    });
     // 窗口大小变了（平板分屏、转屏）：常驻与否可能跟着变，面板和正文的让位一起重新套，别一边变了一边没变
     this.registerEvent(
       this.app.workspace.on('resize', () => {
@@ -2841,6 +2950,8 @@ module.exports = class GogogaOutline extends Plugin {
 
   /** One rail per open markdown pane; drop rails for closed panes. */
   sync() {
+    // 换笔记、切窗格时顺便看一眼 Auto Headings 有没有装上 / 卸掉（#14）
+    if (this.rails.size) this.bindAutoHeadings();
     const live = new Set();
     for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
       const view = leaf.view;
@@ -2879,7 +2990,48 @@ module.exports = class GogogaOutline extends Plugin {
     }
   }
 
+  /**
+   * 拿 Auto Headings 的公开接口，换了（装上、卸掉、重载）就重新订阅它的变化通知：
+   * 某篇笔记变了只刷那篇，null 表示全部重查（改设置、插件卸载）
+   */
+  bindAutoHeadings() {
+    const api = autoHeadingsApi(this.app);
+    if (api !== this.ahApi) {
+      this.unbindAutoHeadings();
+      this.ahApi = api;
+      if (api && typeof api.onChange === 'function') {
+        try {
+          this.ahOff = api.onChange((file) => {
+            for (const rail of this.rails.values()) {
+              if (!file || (rail.view.file && rail.view.file.path === file.path)) rail.loadNumbers();
+            }
+          });
+        } catch (e) {
+          this.ahOff = null;
+        }
+      }
+      // 刚装上、重新启用、停用：每个窗格重新要一遍编号（停用时就是清掉）。这一轮问完再说，别在别的窗格的查询里套着发
+      window.setTimeout(() => {
+        if (this.ahApi !== api) return;
+        for (const rail of this.rails.values()) rail.loadNumbers();
+      }, 0);
+    }
+    return api;
+  }
+
+  unbindAutoHeadings() {
+    const off = this.ahOff;
+    this.ahOff = null;
+    this.ahApi = null;
+    if (typeof off === 'function') {
+      try {
+        off();
+      } catch (e) {}
+    }
+  }
+
   onunload() {
+    this.unbindAutoHeadings();
     for (const [key, w] of Object.entries(WRITING)) {
       if (this.settings[key]) for (const body of this.bodies()) body.removeClass(w.cls);
     }

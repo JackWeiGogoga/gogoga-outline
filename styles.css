@@ -732,3 +732,8 @@
 .gg-outline .gg-outline-panel button.gg-outline-row:is(.is-active, .is-active-proxy) {
   background-color: var(--nav-item-background-active, var(--background-modifier-hover)) !important;
 }
+
+/* #14 Auto Headings「只显示」编号：前缀里的空格原样保留，颜色跟着标题文字 */
+.gg-outline .gg-outline-num {
+  white-space: pre;
+}

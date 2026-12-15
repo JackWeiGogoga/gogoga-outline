@@ -4,6 +4,11 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-15
+
+### Added
+- Heading numbers from Auto Headings (#14): when Auto Headings (1.3.3 or later) is set to "Display only", the numbers it shows in front of headings now appear in the outline panel too, as well as in search results and the heading preview, just like in the core Outline. The note itself is not changed. The numbers update when you edit headings or change Auto Headings' settings, and go away when it is turned off or switched to writing numbers into the file. Search still matches the heading text only.
+
 ## [0.16.2] - 2026-12-11
 
 ### Fixed
@@ -196,7 +201,8 @@ First public release.
 - Rest the pointer on the rail to unfold the whole outline; a command opens it pinned with keyboard navigation.
 - Accurate jumps in both reading and editing mode, with one rail per pane.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.1...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.0...HEAD
+[0.17.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.2...0.17.0
 [0.16.2]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.1...0.16.2
 [0.16.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.0...0.16.1
 [0.16.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.15.1...0.16.0
