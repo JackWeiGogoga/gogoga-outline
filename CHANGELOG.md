@@ -4,6 +4,9 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Fixed
+- In Live Preview, keeping the outline docked no longer makes native Markdown table columns jump in width as you move between cells (#15).
+
 ## [0.17.0] - 2026-12-15
 
 ### Added

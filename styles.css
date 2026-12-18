@@ -394,11 +394,12 @@
   border-inline-start-color: transparent;
   border-inline-end-color: var(--background-modifier-border);
 }
-.gg-outline-docked-host[data-gg-outline-side="right"] .markdown-source-view.mod-cm6 .cm-scroller,
+/* 只给笔记的滚动区让位，原生表格单元格也有自己的 CodeMirror 滚动区 */
+.gg-outline-docked-host[data-gg-outline-side="right"] > .markdown-source-view.mod-cm6 > .cm-editor > .cm-scroller,
 .gg-outline-docked-host[data-gg-outline-side="right"] .markdown-preview-view {
   padding-right: calc(var(--gg-panel-width, 240px) + 24px);
 }
-.gg-outline-docked-host[data-gg-outline-side="left"] .markdown-source-view.mod-cm6 .cm-scroller,
+.gg-outline-docked-host[data-gg-outline-side="left"] > .markdown-source-view.mod-cm6 > .cm-editor > .cm-scroller,
 .gg-outline-docked-host[data-gg-outline-side="left"] .markdown-preview-view {
   padding-left: calc(var(--gg-panel-width, 240px) + 24px);
 }
