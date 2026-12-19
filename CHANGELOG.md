@@ -4,6 +4,8 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-19
+
 ### Fixed
 - In Live Preview, keeping the outline docked no longer makes native Markdown table columns jump in width as you move between cells (#15).
 
@@ -204,7 +206,8 @@ First public release.
 - Rest the pointer on the rail to unfold the whole outline; a command opens it pinned with keyboard navigation.
 - Accurate jumps in both reading and editing mode, with one rail per pane.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.1...HEAD
+[0.17.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.0...0.17.1
 [0.17.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.2...0.17.0
 [0.16.2]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.1...0.16.2
 [0.16.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.0...0.16.1

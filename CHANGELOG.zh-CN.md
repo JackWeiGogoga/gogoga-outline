@@ -4,6 +4,8 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-19
+
 ### 修复
 - 实时预览中，大纲常驻时，在原生 Markdown 表格里切换单元格不再造成列宽跳动（#15）。
 
@@ -204,7 +206,8 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 - 鼠标在导轨上停一下就展开全局大纲；命令可以固定打开大纲，并用键盘上下选择。
 - 阅读模式和编辑模式都能准确跳转，分屏时每个窗格各有一条导轨。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.0...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.1...HEAD
+[0.17.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.0...0.17.1
 [0.17.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.2...0.17.0
 [0.16.2]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.1...0.16.2
 [0.16.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.0...0.16.1
