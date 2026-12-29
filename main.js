@@ -261,6 +261,8 @@ const RAIL_GAP = 4;
 const DWELL_TOL = 6;     // px of drift that still counts as holding still
 const CLOSE_GRACE = 180; // ms of slack for crossing the rail/panel gap
 const EDGE_ZONE = 16;    // 「停在边缘展开」：离笔记边缘多少 px 以内算停在边缘（#10）
+const DOCKED_BOTTOM = 12;     // 常驻面板默认底边距（和 styles.css 一致）
+const DOCKED_STATUS_GAP = 8;  // 避让状态栏时留出的间距
 const LONG_PRESS = 300;  // 触屏：按住导轨这么久进入拖动
 const PRESS_SLOP = 10;   // 按住期间手指挪出这么远就算在滑正文，不进拖动
 const TOUCH_MOUSE = 800; // 手指抬起后浏览器补发的 mouse 事件、click 在这段时间里不理
@@ -491,6 +493,52 @@ function phoneDevice() {
   if (!Platform.isPhone) return false;
   const s = window.screen;
   return !s || Math.min(s.width, s.height) < 600;
+}
+
+/**
+ * 常驻大纲面板的底边距（#17）：只在可见 .status-bar 与未抬高时的常驻大纲区域
+ * 在水平和垂直方向都实际重叠时抬高到状态栏上方，不重叠返回 ''（沿用默认 12px）。
+ * 按未抬高的默认底边（hostRect.bottom - DOCKED_BOTTOM）判重叠，避免抬高后误判不重叠导致抖动
+ */
+function statusBarDockedBottom(host, el, side, width) {
+  const hostRect = host.getBoundingClientRect();
+  if (hostRect.width <= 0 || hostRect.height <= 0) return null;
+  const doc = host.ownerDocument;
+  const win = doc.defaultView || window;
+  const bars = doc.querySelectorAll('.status-bar');
+  if (!bars.length) return '';
+  const defaultBottom = hostRect.bottom - DOCKED_BOTTOM;
+  const elRect = el.getBoundingClientRect();
+  let oLeft;
+  let oRight;
+  let oTop;
+  if (elRect.width > 0) {
+    oLeft = elRect.left;
+    oRight = elRect.right;
+    oTop = elRect.top;
+  } else if (side === 'left') {
+    oLeft = hostRect.left + 8;
+    oRight = oLeft + width;
+    oTop = hostRect.top;
+  } else {
+    oRight = hostRect.right - 8;
+    oLeft = oRight - width;
+    oTop = hostRect.top;
+  }
+  let bottom = 0;
+  for (const bar of bars) {
+    const sr = bar.getBoundingClientRect();
+    if (sr.width <= 0 || sr.height <= 0) continue;
+    const cs = win.getComputedStyle(bar);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse') continue;
+    if (parseFloat(cs.opacity) === 0 && cs.pointerEvents === 'none') continue;
+    if (sr.left < oRight && sr.right > oLeft && sr.top < defaultBottom && sr.bottom > oTop) {
+      bottom = Math.max(bottom, Math.ceil(hostRect.bottom - sr.top) + DOCKED_STATUS_GAP);
+    }
+  }
+  if (!bottom) return '';
+  const maxBottom = Math.max(DOCKED_BOTTOM, Math.floor(hostRect.bottom - oTop));
+  return Math.max(DOCKED_BOTTOM, Math.min(maxBottom, bottom)) + 'px';
 }
 
 /** 拖动大纲标题移动整节（#6）。heads：每个标题的 { level, line, text }（行号从 0 起），
@@ -732,6 +780,7 @@ class Rail {
       this.clearFocusRow();
     });
 
+    this.dockedBottom = '';
     this.apply();
     this.refresh();
   }
@@ -804,6 +853,7 @@ class Rail {
   setWidth(w) {
     this.el.style.setProperty('--gg-panel-width', w + 'px');
     this.view.contentEl.style.setProperty('--gg-panel-width', w + 'px');
+    if (this.docked()) this.queueLayout();
   }
 
   leafId() {
@@ -874,6 +924,31 @@ class Rail {
     return !!this.plugin.settings.panelDocked && !phoneDevice();
   }
 
+  /** 常驻模式避让底部重叠的 .status-bar（#17），仅值变化时写 CSS 变量避免抖动 */
+  updateDockedBottom() {
+    const show = this.docked() && !this.el.hasClass('gg-outline-empty');
+    if (!show) {
+      this.clearDockedBottom();
+      return;
+    }
+    const next = statusBarDockedBottom(
+      this.view.contentEl,
+      this.el,
+      this.plugin.settings.side,
+      this.width()
+    );
+    if (next === null || next === this.dockedBottom) return;
+    this.dockedBottom = next;
+    if (next) this.el.style.setProperty('--gg-docked-bottom', next);
+    else this.el.style.removeProperty('--gg-docked-bottom');
+  }
+
+  clearDockedBottom() {
+    if (!this.dockedBottom && !this.el.style.getPropertyValue('--gg-docked-bottom')) return;
+    this.dockedBottom = '';
+    this.el.style.removeProperty('--gg-docked-bottom');
+  }
+
   /** 常驻时把面板打开（标题够数才开），正文按面板宽度让位 */
   dock() {
     const show = this.docked() && this.headings.length >= this.plugin.settings.minHeadings;
@@ -881,9 +956,15 @@ class Rail {
     host.toggleClass('gg-outline-docked-host', show);
     host.dataset.ggOutlineSide = this.plugin.settings.side;
     host.style.setProperty('--gg-panel-width', this.width() + 'px');
-    if (!show) return;
+    if (!show) {
+      this.clearDockedBottom();
+      this.plugin.syncStatusWatch();
+      return;
+    }
     if (!this.expanded) this.expand(false);
     this.pinned = true;
+    this.updateDockedBottom();
+    this.plugin.syncStatusWatch();
     const shown = this.rows.get(this.rowIndexFor(this.activeIndex));
     if (shown) this.revealRow(shown, true);
   }
@@ -938,6 +1019,8 @@ class Rail {
     this.el.toggleClass('gg-outline-guides', !!this.plugin.settings.panelGuides);
     this.el.style.setProperty('--gg-panel-width', this.width() + 'px');
     this.checkActiveContrast();
+    this.updateDockedBottom();
+    this.plugin.syncStatusWatch();
   }
 
   /** The scrollable element differs between editing and reading mode. */
@@ -1158,8 +1241,10 @@ class Rail {
     if (this.layoutRaf) return;
     this.layoutRaf = window.requestAnimationFrame(() => {
       this.layoutRaf = 0;
+      if (this.destroyed) return;
       if (!(this.mobile && this.expanded) && this.headings.length >= this.plugin.settings.minHeadings) this.buildRail();
       this.layoutMobile();
+      this.updateDockedBottom();
     });
   }
 
@@ -2761,7 +2846,9 @@ class Rail {
     this.view.contentEl.removeClass('gg-outline-docked-host');
     this.view.contentEl.removeEventListener('mousemove', this.onEdgeNear);
     this.view.contentEl.removeEventListener('mouseleave', this.onEdgeLeave);
+    this.clearDockedBottom();
     this.el.remove();
+    this.plugin.syncStatusWatch();
   }
 }
 
@@ -2776,6 +2863,7 @@ module.exports = class GogogaOutline extends Plugin {
     if (this.settings.panelMaxLevel === 6) this.settings.panelMaxLevel = 12;
     if (this.settings.panelOtherDepth === 6) this.settings.panelOtherDepth = 12;
     this.rails = new Map();
+    this.statusWatchers = new Map();
     // Auto Headings 公开接口（#14）：当前订阅的接口和取消订阅函数
     this.ahApi = null;
     this.ahOff = null;
@@ -2880,7 +2968,10 @@ module.exports = class GogogaOutline extends Plugin {
     // 换主题、明暗模式、改代码片段：当前标题的字色重新判断
     this.registerEvent(
       this.app.workspace.on('css-change', () => {
-        for (const rail of this.rails.values()) rail.checkActiveContrast();
+        for (const rail of this.rails.values()) {
+          rail.checkActiveContrast();
+          if (rail.docked()) rail.queueLayout();
+        }
       })
     );
 
@@ -2903,9 +2994,12 @@ module.exports = class GogogaOutline extends Plugin {
     this.registerEvent(
       this.app.workspace.on('resize', () => {
         for (const rail of this.rails.values()) {
-          if (rail.el.hasClass('gg-outline-docked') === rail.docked()) continue;
-          rail.apply();
-          rail.refresh(true);
+          if (rail.el.hasClass('gg-outline-docked') !== rail.docked()) {
+            rail.apply();
+            rail.refresh(true);
+          } else if (rail.docked()) {
+            rail.queueLayout();
+          }
         }
       })
     );
@@ -2960,6 +3054,7 @@ module.exports = class GogogaOutline extends Plugin {
       const existing = this.rails.get(leaf);
       if (existing && existing.view === view) {
         existing.refresh();
+        if (existing.docked()) existing.queueLayout();
       } else {
         if (existing) existing.destroy();
         this.rails.set(leaf, new Rail(this, view));
@@ -2971,6 +3066,7 @@ module.exports = class GogogaOutline extends Plugin {
         this.rails.delete(leaf);
       }
     }
+    this.syncStatusWatch();
   }
 
   /** 关掉的窗格不再留它拖过的宽度 */
@@ -3030,6 +3126,70 @@ module.exports = class GogogaOutline extends Plugin {
     }
   }
 
+  /** 为存在常驻大纲的窗口监听 .status-bar 尺寸、显隐及样式变化（#17），无常驻窗格时立即断开 */
+  syncStatusWatch() {
+    if (!this.statusWatchers) return;
+    const docs = new Set();
+    for (const rail of this.rails.values()) {
+      if (!rail.destroyed && rail.docked() && !rail.el.hasClass('gg-outline-empty')) {
+        docs.add(rail.view.contentEl.ownerDocument);
+      }
+    }
+    for (const [doc, w] of this.statusWatchers) {
+      if (!docs.has(doc)) {
+        this.disconnectStatusWatcher(w);
+        this.statusWatchers.delete(doc);
+      }
+    }
+    for (const doc of docs) {
+      const existing = this.statusWatchers.get(doc);
+      const bar = doc.querySelector('.status-bar');
+      if (existing && existing.bar === bar && (!bar || bar.isConnected)) continue;
+      if (existing) this.disconnectStatusWatcher(existing);
+      this.statusWatchers.set(doc, this.createStatusWatcher(doc, bar));
+    }
+  }
+
+  createStatusWatcher(doc, bar) {
+    const win = doc.defaultView || window;
+    const notify = () => {
+      for (const rail of this.rails.values()) {
+        if (!rail.destroyed && rail.docked() && rail.view.contentEl.ownerDocument === doc) {
+          rail.queueLayout();
+        }
+      }
+    };
+    let ro = null;
+    let barMo = null;
+    const MO = win.MutationObserver || MutationObserver;
+    if (bar) {
+      const RO = win.ResizeObserver || ResizeObserver;
+      ro = new RO(notify);
+      ro.observe(bar);
+      barMo = new MO(notify);
+      barMo.observe(bar, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+    }
+    const bodyMo = doc.body ? new MO(notify) : null;
+    if (bodyMo) bodyMo.observe(doc.body, { attributes: true, attributeFilter: ['class'] });
+    const headMo = doc.head ? new MO(notify) : null;
+    if (headMo) headMo.observe(doc.head, { childList: true });
+    return { bar, ro, barMo, bodyMo, headMo };
+  }
+
+  disconnectStatusWatcher(w) {
+    if (!w) return;
+    if (w.ro) w.ro.disconnect();
+    if (w.barMo) w.barMo.disconnect();
+    if (w.bodyMo) w.bodyMo.disconnect();
+    if (w.headMo) w.headMo.disconnect();
+  }
+
+  clearStatusWatchers() {
+    if (!this.statusWatchers) return;
+    for (const w of this.statusWatchers.values()) this.disconnectStatusWatcher(w);
+    this.statusWatchers.clear();
+  }
+
   onunload() {
     this.unbindAutoHeadings();
     for (const [key, w] of Object.entries(WRITING)) {
@@ -3037,6 +3197,7 @@ module.exports = class GogogaOutline extends Plugin {
     }
     for (const rail of this.rails.values()) rail.destroy();
     this.rails.clear();
+    this.clearStatusWatchers();
   }
 };
 

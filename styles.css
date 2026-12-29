@@ -365,9 +365,9 @@
 /* ---------------- 完整大纲常驻展开（设置里打开） ----------------
    面板一直开着，贴在笔记边上占满高度，代替导轨；正文让出面板的宽度 */
 .gg-outline.gg-outline-docked {
-  /* 有的主题（gogoga）标题栏浮在正文上面：让开它 */
+  /* 有的主题（gogoga）标题栏浮在正文上面：让开它；底部碰到状态栏时由脚本写 --gg-docked-bottom 抬高 */
   top: calc(var(--header-height, 40px) + 8px);
-  bottom: 12px;
+  bottom: var(--gg-docked-bottom, 12px);
   transform: none;
   max-height: none;
   width: var(--gg-panel-width, 240px);
