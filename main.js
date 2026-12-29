@@ -2518,6 +2518,8 @@ class Rail {
     const index = this.hoverIndex;
     if (index >= 0 && index !== s.last) {
       s.last = index;
+      this.cursorLine = null;
+      this.jumpedIndex = index;
       this.scrollTo(index);
     }
   }
@@ -2692,6 +2694,16 @@ class Rail {
     }
   }
 
+  /** 浮在滚动容器顶部的标题栏遮挡高度（手机端顶部栏浮在 .cm-scroller 上方，可视正文从标题栏下沿开始） */
+  topInset(s) {
+    const hdr = this.view.headerEl;
+    if (!hdr) return 0;
+    const sr = s.getBoundingClientRect();
+    const hr = hdr.getBoundingClientRect();
+    if (hr.height <= 0 || hr.bottom <= sr.top || hr.top >= sr.bottom) return 0;
+    return Math.max(0, hr.bottom - sr.top);
+  }
+
   syncActive() {
     if (this.view.getMode() === 'preview') {
       // getScroll() reports the line at the top of the preview
@@ -2724,7 +2736,7 @@ class Rail {
         return;
       }
     }
-    const probe = s.scrollTop + 40;
+    const probe = s.scrollTop + this.topInset(s) + 40;
     let next = -1;
     for (let i = 0; i < this.headings.length; i++) {
       const top = this.blockTop(cm, this.headings[i].position.start.line, origin);
@@ -2732,13 +2744,13 @@ class Rail {
       if (top <= probe) next = i;
       else break;
     }
-    // 刚点过去的标题（#9）：笔记到底了滚不到让它到顶，按视口顶部算会退回上面的标题，
-    // 「只展开当前标题」还会把刚点开的那一节又折回去。它还在屏幕上、后面的标题也没滚过来，就还算它
+    // 刚点过去或刚拖过去的标题（#9 / 手机长按拖动）：滚不到让它到顶或手机端顶部栏让位后，
+    // 它仍在屏幕上且后面的标题还没滚过判定线，就保持高亮它；连续拖动中不因旧滚动事件提前清掉
     const j = this.jumpedIndex;
     if (j != null && j >= 0 && this.headings[j]) {
       const top = this.blockTop(cm, this.headings[j].position.start.line, origin);
       if (next < j && top != null && top >= s.scrollTop - 4 && top < s.scrollTop + s.clientHeight) next = j;
-      else this.jumpedIndex = null;
+      else if (!this.touch || !this.touch.live) this.jumpedIndex = null;
     }
     this.setActive(next);
   }
