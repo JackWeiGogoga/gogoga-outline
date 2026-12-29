@@ -4,6 +4,12 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 
 ## [Unreleased]
 
+## [0.17.2] - 2026-12-29
+
+### 修复
+- 完整大纲常驻展开时，如果底部会和 Obsidian 右下角状态栏重叠，面板（含滚动条）现在会自动抬到状态栏上方，最后一个标题可以完整查看和点击（#17）。状态栏隐藏、切到左侧常驻等不重叠的情况保持默认底边距。
+- 手机、平板上长按导轨远距离拖动章节时，当前高亮标题现在会准确跟着手指落到的那一节同步（不再因顶部浮动标题栏偏移而退回上一节）。
+
 ## [0.17.1] - 2026-12-19
 
 ### 修复
@@ -206,7 +212,8 @@ gogoga Outline 每个版本的主要变化都记在这里。格式参照 [Keep a
 - 鼠标在导轨上停一下就展开全局大纲；命令可以固定打开大纲，并用键盘上下选择。
 - 阅读模式和编辑模式都能准确跳转，分屏时每个窗格各有一条导轨。
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.1...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.2...HEAD
+[0.17.2]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.1...0.17.2
 [0.17.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.0...0.17.1
 [0.17.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.2...0.17.0
 [0.16.2]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.1...0.16.2

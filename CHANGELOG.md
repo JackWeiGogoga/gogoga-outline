@@ -4,6 +4,12 @@ All notable changes to gogoga Outline are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.17.2] - 2026-12-29
+
+### Fixed
+- When the full outline is kept open (docked), it now moves up above Obsidian's status bar whenever they overlap, so the last heading stays visible and clickable (#17). When the status bar is hidden or on the other side, the panel keeps its default bottom margin.
+- On phones and tablets, long-pressing the rail to scrub across distant sections now keeps the highlighted heading synced with the section under your finger, accounting for the floating mobile header bar.
+
 ## [0.17.1] - 2026-12-19
 
 ### Fixed
@@ -206,7 +212,8 @@ First public release.
 - Rest the pointer on the rail to unfold the whole outline; a command opens it pinned with keyboard navigation.
 - Accurate jumps in both reading and editing mode, with one rail per pane.
 
-[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.1...HEAD
+[Unreleased]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.2...HEAD
+[0.17.2]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.1...0.17.2
 [0.17.1]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.17.0...0.17.1
 [0.17.0]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.2...0.17.0
 [0.16.2]: https://github.com/JackWeiGogoga/gogoga-outline/compare/0.16.1...0.16.2
